@@ -1,0 +1,178 @@
+CARA PAKAI — Rekap Wuling (versi BARU & LAMA)
+=============================================
+
+Ada DUA pasang halaman di folder ini. Pilih satu pasang saja.
+
+  Pasangan BARU (tampilan baru):
+    1. RekapWuling-BARU.html   -> halaman rekap
+    2. Lampiran-V3.html        -> halaman detail (dibuka dari kolom No. Tagihan)
+
+  Pasangan LAMA (tampilan lama, tetap pakai file detail yang sudah dipakai server):
+    3. RekapWuling-LAMA.html   -> halaman rekap
+    4. Lampiran-V2.html        -> halaman detail (menimpa file yang ada di server)
+
+  File pendukung (WAJIB ikut di-upload, dipakai kedua pasangan):
+    5. js\html2pdf.bundle.min.js   -> library PDF (offline)
+    6. js\xlsx.bundle.js           -> library Excel (WAJIB untuk tombol Unduh Excel)
+    7. jalankan-lokal.py           -> server lokal (opsi B)
+    8. Jalankan-Rekap-WULG-BARU.bat -> klik dua kali untuk membuka versi BARU
+    9. Jalankan-Rekap-WULG-LAMA.bat -> klik dua kali untuk membuka versi LAMA
+   10. backup\Lampiran-V2_ASLI.html -> salinan file asli (jangan di-upload)
+   11. CARA-PASANG-RekapWuling-V3.txt (file ini)
+
+
+KENAPA MUNCUL "Failed to fetch"?
+--------------------------------
+Kalau halaman rekap dibuka dengan KLIK DUA KALI (alamat di browser
+dimulai dengan file:///...), browser memblokir pengambilan data ke server.
+Server memang tidak mengirim izin CORS, jadi permintaan ditolak.
+
+Halaman harus dibuka lewat web server. Ada 2 cara di bawah.
+
+
+===============================================================
+CARA A — PASANG DI SERVER  (disarankan, dipakai bersama-sama)
+===============================================================
+1. Upload halaman rekap yang dipilih ke folder:
+      /bbn/tagihan/RekapWuling-BARU.html      (pasangan BARU)
+   atau
+      /bbn/tagihan/RekapWuling-LAMA.html      (pasangan LAMA)
+
+2. Upload halaman detail pasangannya ke folder yang SAMA:
+      /bbn/tagihan/Lampiran-V3.html            (untuk BARU)
+      /bbn/tagihan/Lampiran-V2.html            (untuk LAMA — menimpa file lama)
+   -> supaya halaman detail juga memakai format #.###,##
+   -> file asli Lampiran-V2 sudah dibackup di folder "backup" komputer ini
+
+3. Upload folder "js" (beserta isinya) ke folder yang SAMA:
+      /bbn/tagihan/js/html2pdf.bundle.min.js
+      /bbn/tagihan/js/xlsx.bundle.js
+   -> tanpa xlsx.bundle.js, tombol "Unduh Excel" hanya menghasilkan CSV.
+
+4. Buka di browser:
+      http://13.67.47.76/bbn/tagihan/RekapWuling-BARU.html
+   atau
+      http://13.67.47.76/bbn/tagihan/RekapWuling-LAMA.html
+
+Kalau folder "js" belum bisa diunggah, halaman tetap jalan. Tombol PDF
+otomatis memakai dialog cetak browser (pilih "Save as PDF", Landscape),
+dan tombol Excel turun menjadi file CSV (bisa dibuka di Excel, tetapi
+belum berformat tabel).
+
+
+===============================================================
+CARA B — JALANKAN LOKAL TANPA UPLOAD  (pakai komputer ini)
+===============================================================
+1. Klik dua kali:
+      Jalankan-Rekap-WULG-BARU.bat   (versi baru)
+   atau
+      Jalankan-Rekap-WULG-LAMA.bat   (versi lama)
+   (muncul jendela hitam, jangan ditutup selama memakai rekap)
+
+2. Browser otomatis terbuka ke alamat seperti:
+      http://127.0.0.1:8080/RekapWuling-BARU.html
+   atau
+      http://127.0.0.1:8080/RekapWuling-LAMA.html
+
+3. Selesai memakai: tutup jendela hitam itu (atau tekan Ctrl+C).
+
+Syarat: komputer ini punya Python (sudah ada) dan bisa mengakses
+13.67.47.76 (jaringan kantor / VPN).
+
+Pada mode lokal, halaman detail otomatis memakai file yang ada di folder
+ini (Lampiran-V3.html / Lampiran-V2.html versi yang sudah diperbaiki),
+dan folder js/ juga dilayani lokal, jadi tidak perlu upload dulu.
+
+Catatan: kalau nama halaman rekap berbeda, tentukan manual:
+      python jalankan-lokal.py --page "NamaFile.html"
+
+
+KLIK "No. Tagihan" UNTUK LIHAT DETAIL
+-------------------------------------
+Setiap nomor di kolom "No. Tagihan" sekarang berupa tautan biru.
+Klik = terbuka tab baru:
+  BARU : /bbn/tagihan/Lampiran-V3.html?tagihan_id=<nomor tagihan>
+  LAMA : /bbn/tagihan/Lampiran-V2.html?tagihan_id=<nomor tagihan>
+
+Tautan memakai alamat relatif, jadi otomatis mengikuti tempat halaman
+dibuka (server 13.67.47.76 atau server lokal). Tidak ada fetch, jadi
+tidak akan muncul "Failed to fetch" saat diklik.
+
+Kalau perlu memakai alamat detail lain:
+  .../RekapWuling-BARU.html?detail=http://host/bbn/tagihan/Lampiran-V3.html
+
+
+UNDUH EXCEL
+-----------
+Tombol hijau "Unduh Excel" ada di halaman rekap DAN halaman detail.
+
+  - Rekap  : menghasilkan REKAP-WULING-<tanggal>.xlsx
+             sheet "Rekap": judul, periode, tabel 10 kolom, baris
+             "Jumlah Total" yang ikut terhitung.
+  - Detail : menghasilkan LAMP-<no tagihan>.xlsx
+             sheet "Lampiran": judul, pelanggan, no. tagihan, tabel
+             16 kolom (A-P), baris "Jumlah Total".
+
+Isi file:
+  - Sudah berbentuk tabel: border, header berwarna, lebar kolom,
+    baris judul digabung (merge).
+  - Kolom uang berisi ANGKA sungguhan dengan format #,##0.00, jadi
+    bisa langsung di-SUM / dibuat pivot di Excel. Tampilannya
+    mengikuti regional Windows: 22.318.400,00 (Indonesian).
+  - Kolom Unit tetap bilangan bulat.
+
+Halaman detail versi V3 juga punya tombol "Ekspor Tabel Excel"
+(data datar + AutoFilter, sheet "Tabel") untuk diolah lebih lanjut.
+
+Kalau library js/xlsx.bundle.js tidak ditemukan, tombol otomatis
+menghasilkan CSV sebagai cadangan (muncul pemberitahuan).
+
+
+ALAMAT LANGSUNG KE TANGGAL TERTENTU (opsional)
+----------------------------------------------
+  .../RekapWuling-BARU.html?tgl=2026-11-26
+  -> input tanggal otomatis terisi dan data langsung dimuat.
+
+  .../RekapWuling-BARU.html?api=http://host-lain/bbn/wfs.jsp
+  -> memakai alamat data yang berbeda.
+
+
+FORMAT ANGKA
+------------
+Semua kolom uang memakai format  #.###,##  di halaman rekap DAN detail:
+  - RekapWuling-BARU.html / RekapWuling-LAMA.html  (rekap)
+  - Lampiran-V3.html / Lampiran-V2.html            (detail)
+
+  contoh: 22318400  ->  22.318.400,00
+          3000      ->  3.000,00
+          0         ->  0,00
+
+Kalau ingin TANPA desimal (22.318.400), ubah di file yang dipakai:
+  var FORMAT_DESIMAL = 2;   ->   var FORMAT_DESIMAL = 0;
+
+
+PENGATURAN DI DALAM FILE (bagian atas <script>)
+-----------------------------------------------
+  var ENDPOINT = '/bbn/wfs.jsp';   // alamat data
+  var JENIS    = 'WULING';         // jenis tagihan
+  var TIMEOUT  = 30000;            // batas tunggu (ms)
+  var FORMAT_DESIMAL = 2;          // jumlah angka di belakang koma
+
+
+HASIL UJI (data 14/08/2026, 10 baris tagihan)
+---------------------------------------------
+- Dibuka dari file lokal : tampil penjelasan lengkap (bukan "Failed to fetch")
+- Dibuka lewat server    : data diambil normal, konsol bersih
+- Total rekap            : Unit 40 / Notice 474.628.700 / Jasa 6.000.000 /
+                           PPH 120.000 / Kurang Bayar 480.508.700
+- Excel rekap            : REKAP-WULING-2026-08-14.xlsx (29.041 byte),
+                           sheet Rekap A1:J16, G6:J6 & baris total
+                           berformat #,##0.00
+- Excel detail           : LAMP-TGHBJ-BKS-140826-4.xlsx (28.158 byte),
+                           sheet Lampiran A1:P8, F7:M8 berformat #,##0.00
+- Data kosong            : "Tidak ada data tagihan untuk tanggal ..."
+- Server error 500       : "Gagal mengambil data: Server membalas 500 ..."
+- JSON rusak             : "Format data dari server tidak valid (bukan JSON)."
+- Teks berisi HTML       : ditampilkan apa adanya (tidak dieksekusi)
+- PDF                    : A4 landscape, nama REKAP-WULING-<tanggal>.pdf
+- Angka                  : format #.###,##  (22.318.400,00)

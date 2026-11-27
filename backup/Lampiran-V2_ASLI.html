@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+	<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <title>Lampiran Permohonan Tagihan</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            width: 100%;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: left;
+            margin-bottom: -10px;
+        }
+        .header h1 {
+            font-size: 20px;
+        }
+		
+		#table-0 table {
+			border: none;
+			width: 100%;
+		}
+
+		#table-0 th {
+			border: none;
+			padding-top: 2px;
+			padding-bottom: 2px;
+			font-size: 13px;
+		}
+		
+		#table-0 th:first-child {
+			width: 90px;
+			text-align: left;
+		}
+		
+		#table-0 th:last-child {
+			width: 1051px;
+			text-align: left;
+		}
+
+        #table-1 table {
+            width: 100%;
+			table-layout: auto;    /* Lebar kolom disesuaikan dengan isi */
+			border-collapse: collapse; /* Menggabungkan border menjadi satu pada tabel dan sel */
+			//border: 1px solid black;
+        }
+		
+        #table-1 th, #table-1 td {
+			border: 1px solid black; /* Menambahkan border pada setiap sel tabel */
+			font-size: 10px;
+            padding: 5px;
+        }
+		
+        #table-1 th {
+			text-align: center;
+            background-color: #f2f2f2;
+        }
+		
+		#table-1 td:first-child, #table-1 td:nth-child(3) {
+			text-align: center;
+		}
+		
+		#table-1 td span {
+			display: inline-block; /* Mengubah <span> menjadi elemen blok inline */
+			width: 100%; /* Membuat <span> mengisi lebar sel <td> */
+			word-wrap: break-word; /* Memastikan teks panjang tidak meluber */
+			text-align: center;
+			background: lightgray;
+			//height: 15px;
+			//padding-top: 5px;
+		}
+		
+		.td-span {
+            background: lightgray;
+        }
+		
+        .total {
+            font-weight: bold;
+        }
+		
+		.currency {
+          text-align: right;
+        }
+		
+		.next-header {
+          text-align: center;
+		  background-color: #f2f2f2;
+		  font-weight: bold;
+        }
+		
+		button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+		
+		#oldVersion {
+		  background-color: #e53935;   /* merah */
+		  color: #fff;
+		  border: none;
+		  padding: 8px 15px;
+		  font-size: 14px;
+		  border-radius: 4px;
+		  cursor: pointer;
+		  transition: background-color 0.2s ease, transform 0.1s ease;
+		}
+
+		/* Saat hover */
+		#oldVersion:hover {
+		  background-color: #c62828;   /* merah lebih gelap */
+		}
+
+		/* Saat diklik */
+		#oldVersion:active {
+		  background-color: #b71c1c;   /* merah lebih gelap lagi */
+		  transform: scale(0.97);      /* efek ditekan */
+		}
+    </style>
+</head>
+<body>
+	<div style="border-bottom: 5px solid #000;padding-top: 8px;padding-bottom: 5px;margin-bottom: 20px;">
+		<button id="downloadPDF">Unduh PDF</button>
+		<button id="previewPDF">Preview PDF</button>
+		<button id="oldVersion">Versi Sebelumnya</button>
+
+    </div>
+    <div id="content-to-pdf" class="container">
+        <div class="header">
+            <h1>Lampiran Permohonan Tagihan</h1>
+        </div>
+
+        <div id="table-0">
+			<table>
+				<thead>
+					<tr>
+						<th>Pelanggan</th>
+						<th id="A"></th>
+					</tr>
+					<tr>
+						<th>No. Tagihan</th>
+						<th id="B"></th>
+					</tr>
+				</thead>
+			</table>
+		</div>
+		<div id="table-1">
+			<table id="tagihanTable">
+				<thead>
+					<tr>
+						<th rowspan="2">No</th>
+						<th rowspan="2">No. Surat Tugas</th>
+						<th rowspan="2">SPK</th>
+						<th rowspan="2">Nama</th>
+						<th rowspan="2">No. Rangka</th>
+						<th colspan="5">Biaya Notis</th>
+						<!-- <th rowspan="2">Biaya Proses</th> -->
+						<th rowspan="2">Jasa Biro</th>
+						<th rowspan="2">PPH</th>
+						<th rowspan="2">Jumlah Tagih</th>
+					</tr>
+					<tr>
+						<th>STNK</th>
+						<th>PROG</th>
+						<th>BPKB+STCK+TCKB</th>
+						<th>LAIN-LAIN</th>
+						<th>Adm PNBP</th>
+					</tr>
+				</thead>
+				<tbody>
+					<!-- Data will be inserted here by JavaScript -->
+				</tbody>
+			</table>
+		</div>
+    </div>
+
+    <script>		
+		// 1. Fungsi untuk mengambil parameter dari URL
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+		
+		// 2. Fetch data berdasarkan parameter dari URL
+        async function fetchTagihanData(noTagihan) {
+            try {
+                const response = await fetch(`/bbn/wfs.jsp?r=lampiran&q=${noTagihan}`);
+                if (response.ok) {
+                    //const data = await response.json();
+					const text = await response.text(); // baca mentah dulu
+					const cleanText = text.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
+					const data = JSON.parse(cleanText);
+					//const data = JSON.parse(text); // parse manual
+                    renderContent(noTagihan, data); // Setelah data diterima, render konten
+                } else {
+                    console.error("Gagal mengambil data tagihan:", response.statusText);
+                }
+            } catch (error) {
+                console.error("Terjadi kesalahan:", error);
+            }
+        }
+
+
+        // 2. Function to render the info section and table
+        function renderContent(noTagihan, tagihanData) {
+			//const noTagihan = "TGHBJ-BSH-1112024-6196";
+            const infoContainer = document.getElementById("infoContainer");
+            const tbody = document.querySelector("#tagihanTable tbody");
+
+			// Render customer info only once
+			const firstData = tagihanData[0]; // Get the first data item for info rendering
+			document.getElementById("A").textContent = `: ${firstData.dealer}`;
+			document.getElementById("B").textContent = `: ${noTagihan}`;
+			
+			// Initialize totals for each column
+			let totalStnk = 0;
+			let totalProg = 0;
+			let totalBpkb = 0;
+			let totalStckTckb = 0;
+			let totalLainLain = 0;
+			let totalBiayaProses = 0;
+			let totalPph = 0;
+			let totalJumlahTagih = 0;
+			let totalJasa = 0;
+
+			let processedRows = 0;
+			let nomor = 1;
+			//let jasa = 150000;
+			
+			
+            // Loop through data to render both info and table
+            tagihanData.forEach((data, index) => {
+			
+				let provinsi = "";  // Menggunakan 'let' agar nilainya bisa diubah
+				if (data.kode_area === "SDKI") {
+					provinsi = "DKI JAKARTA";
+				} else if (data.kode_area === "SBTN") {
+					provinsi = "BANTEN";
+				} else if (data.kode_area === "SJB") {
+					provinsi = "JAWA BARAT";
+				} else if (data.kode_area === "SJT") {
+					provinsi = "JAWA TENGAH";
+				}
+				
+				//let pph = (2 * jasa) / 100;
+				
+				//const biayaProses = parseInt(data.jasa, 10) - jasa;
+				const adm_pnbp = parseInt(data.jasa, 10);
+				const jasa = parseInt(data.sub_total, 10);
+				const pph = parseInt(data.pph_x, 10);
+				const bpkb_stck = parseInt(data.bpkb, 10) + parseInt(data.stck, 10);
+			
+				const tagih = (
+					parseInt(data.notis, 10) + 
+					parseInt(data.anotis, 10) + 
+					parseInt(data.bpkb, 10) + 
+					parseInt(data.stck, 10) + 
+					adm_pnbp + jasa - pph
+					//parseInt(data.jasa, 10) - 
+					//parseInt(data.pph, 10)
+				);
+				
+                // Render table row
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td rowspan="2">${nomor}</td>
+                    <td>${data.kode_transaksi}</td>
+                    <td rowspan="2">${data.no_spk}</td>
+                    <td>${data.nama}<br></td>
+                    <td>${data.kode_produk}</td>
+                    <td rowspan="2" class="currency">${parseInt(data.prog_i, 10).toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${parseInt(data.prog, 10).toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${bpkb_stck.toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${parseInt(data.anotis, 10).toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${adm_pnbp.toLocaleString()}</td>
+					<td rowspan="2" class="currency">${jasa.toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${pph.toLocaleString()}</td>
+                    <td rowspan="2" class="currency">${tagih.toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+				
+				const row1 = document.createElement("tr");
+                row1.innerHTML = `
+                    <td class="td-span"><span>${provinsi}</span></td>
+                    <td class="td-span"><span>${data.request}</span></td>
+                    <td class="td-span"><span>${data.tipe}</span></td>
+                `;
+                tbody.appendChild(row1);
+				
+				processedRows++;
+				
+				// Setelah 15 baris pertama, tambahkan 1 baris kosong
+				if (processedRows === 10) {
+					// Insert first empty row
+					const emptyRow1 = document.createElement("tr");
+					emptyRow1.innerHTML = `<td colspan="13" style="height: 70px; border:none;"></td>`; // Assuming 13 columns in your table
+					tbody.appendChild(emptyRow1);
+					
+					// Insert second empty row
+					const emptyRow2 = document.createElement("tr");
+					emptyRow2.innerHTML = 
+					   `<td class="next-header" rowspan="2">No</td>
+						<td class="next-header" rowspan="2">No. Surat Tugas</td>
+						<td class="next-header" rowspan="2">SPK</td>
+						<td class="next-header" rowspan="2">Nama</td>
+						<td class="next-header" rowspan="2">No. Rangka</td>
+						<td class="next-header" colspan="5">Biaya Notis</td>
+						<td class="next-header" rowspan="2">Jasa Biro</td>
+						<td class="next-header" rowspan="2">PPH</td>
+						<td class="next-header" rowspan="2">Jumlah Tagih</td>`;
+					tbody.appendChild(emptyRow2);
+					
+					// Insert next header
+					const emptyRow3 = document.createElement("tr");
+					emptyRow3.innerHTML = 
+					   `<td class="next-header" >STNK</td>
+						<td class="next-header" >PROG</td>
+						<td class="next-header" >BPKB+STCK+TCKB</td>
+						<td class="next-header" >LAIN-LAIN</td>
+						<td class="next-header" >Adm PNBP</td>`;
+					tbody.appendChild(emptyRow3);
+				}
+
+				// Setelah baris ke-15, tambahkan baris kosong setelah setiap 17 baris berikutnya
+				if (processedRows > 10 && (processedRows - 10) % 11 === 0) {
+					// Insert first empty row
+					const emptyRow1 = document.createElement("tr");
+					emptyRow1.innerHTML = `<td colspan="13" style="height: 50px; border:none;"></td>`; // Assuming 13 columns in your table
+					tbody.appendChild(emptyRow1);
+					
+					// Insert second empty row
+					const emptyRow2 = document.createElement("tr");
+					emptyRow2.innerHTML = 
+					   `<td class="next-header" rowspan="2">No</td>
+						<td class="next-header" rowspan="2">No. Surat Tugas</td>
+						<td class="next-header" rowspan="2">SPK</td>
+						<td class="next-header" rowspan="2">Nama</td>
+						<td class="next-header" rowspan="2">No. Rangka</td>
+						<td class="next-header" colspan="5">Biaya Notis</td>
+						<td class="next-header" rowspan="2">Jasa Biro</td>
+						<td class="next-header" rowspan="2">PPH</td>
+						<td class="next-header" rowspan="2">Jumlah Tagih</td>`;
+					tbody.appendChild(emptyRow2);
+					
+					// Insert next header
+					const emptyRow3 = document.createElement("tr");
+					emptyRow3.innerHTML = 
+					   `<td class="next-header" >STNK</td>
+						<td class="next-header" >PROG</td>
+						<td class="next-header" >BPKB+STCK+TCKB</td>
+						<td class="next-header" >LAIN-LAIN</td>
+						<td class="next-header" >Adm PNBP</td>`;
+					tbody.appendChild(emptyRow3);
+				}
+	
+				// Update totals
+				totalStnk += parseInt(data.prog_i, 10);
+				totalProg += parseInt(data.prog, 10);
+				//totalBpkb += parseInt(data.bpkb, 10);
+				totalStckTckb += (parseInt(data.bpkb, 10) + parseInt(data.stck, 10));
+				totalLainLain += parseInt(data.anotis, 10);
+				totalBiayaProses += adm_pnbp;
+				totalJasa += jasa;
+				totalPph += pph;
+				totalJumlahTagih += tagih;
+				
+				nomor++;
+            });
+			
+			// Render totals row
+			const totalRow = document.createElement("tr");
+			totalRow.innerHTML = `
+				<td colspan="5" style="text-align:right;background-color: #f2f2f2;"><strong>Jumlah Total</strong></td>
+				<td class="currency"><strong>${totalStnk.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalProg.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalStckTckb.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalLainLain.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalBiayaProses.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalJasa.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalPph.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalJumlahTagih.toLocaleString()}</strong></td>
+			`;
+			tbody.appendChild(totalRow);
+        }
+
+        // Helper function to format numbers as currency
+        function formatCurrency(value) {
+            return value.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' });
+        }
+
+        // 4. Ambil parameter 'tagihan_id' dari URL dan fetch data
+        window.onload = function() {
+            const tagihanId = getUrlParameter('tagihan_id'); // Ambil parameter tagihan_id dari URL
+            if (tagihanId) {
+                fetchTagihanData(tagihanId); // Ambil data berdasarkan ID tagihan
+            } else {
+                console.error("Parameter 'tagihan_id' tidak ditemukan di URL");
+            }
+        };
+		
+		// Fungsi untuk membuka versi lama
+        document.getElementById('oldVersion').addEventListener('click', function() {
+			const tagihanId = getUrlParameter('tagihan_id');
+			const url = "/bbn/tagihan/lampiran-V1.html?tagihan_id="+tagihanId;
+			window.open(url, "_blank");
+		});
+		
+		// Fungsi untuk mengunduh PDF
+        document.getElementById('downloadPDF').addEventListener('click', function() {
+			const tagihanId = getUrlParameter('tagihan_id');
+			const pdfName = 'LAMP-'+tagihanId+'.pdf';
+            const element = document.getElementById('content-to-pdf');
+            html2pdf()
+                .from(element)
+                .set({
+                    margin: [0, 3, 10, 3],
+                    filename: pdfName,
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                })
+                .save();
+        });
+        
+        // Fungsi untuk preview PDF (bukan unduh)
+        document.getElementById('previewPDF').addEventListener('click', function() {
+			const tagihanId = getUrlParameter('tagihan_id');
+			const pdfName = 'LAMP-'+tagihanId+'.pdf';
+            const pdfPrev = document.getElementById('content-to-pdf');
+            html2pdf()
+                .from(pdfPrev)
+                .set({
+                    margin: [3, 3, 3, 3],
+                    filename: pdfName, 
+                    html2canvas: { scale: 2 }, 
+                    jsPDF: { 
+                        unit: 'mm', 
+                        format: 'a4',  
+                        orientation: 'landscape'  
+                    }
+                })
+                .toPdf()
+                .get('pdf')
+                .then(function (pdf) {
+                    const pdfUrl = pdf.output('bloburl'); 
+                    window.open(pdfUrl, '_blank');
+                });
+        });
+    </script>
+</body>
+</html>

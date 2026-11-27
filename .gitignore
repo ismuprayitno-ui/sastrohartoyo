@@ -1,0 +1,14 @@
+# Hasil unduhan / ekspor sementara (bukan bagian kode sumber)
+LAMP-TGHBJ-*.csv
+TABEL-TGHBJ-*.csv
+*.xlsx
+*.pdf
+
+# Salinan duplikat (isinya sama dengan file di root + js/)
+New folder/
+
+# Berkas sistem
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc

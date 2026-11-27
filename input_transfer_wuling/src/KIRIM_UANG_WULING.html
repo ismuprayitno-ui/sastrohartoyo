@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input Transfer Wuling</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.js"></script>
+<style>
+	* { box-sizing: border-box; }
+	body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background: #fafafa; }
+	.toolbar { border-bottom: 4px solid #000; padding: 8px 0 10px 0; margin-bottom: 12px; }
+	.toolbar > div { margin-bottom: 6px; }
+	button { padding: 7px 14px; background: #4CAF50; color: #fff; border: none; cursor: pointer; border-radius: 4px; margin-right: 6px; font-size: 12px; }
+	button:hover { background: #45a049; }
+	button.blue { background: #2196F3; } button.blue:hover { background: #1976D2; }
+	button.orange { background: #FF9800; } button.orange:hover { background: #F57C00; }
+	button.darkgreen { background: #1f6b3f; } button.darkgreen:hover { background: #14532d; }
+	button.purple { background: #673AB7; } button.purple:hover { background: #512DA8; }
+	button.gray { background: #607D8B; } button.gray:hover { background: #455A64; }
+	button.red { background: #d32f2f; } button.red:hover { background: #b71c1c; }
+	button:disabled { background: #bdbdbd !important; color: #fff; cursor: not-allowed; opacity: .7; }
+	.fileLabel { display: inline-block; padding: 8px 16px; background: #673AB7; color: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 6px; }
+	.fileLabel:hover { background: #512DA8; }
+	input[type="file"] { display: none; }
+	.hint { font-size: 11px; color: #666; }
+	#statusText { font-size: 12px; color: #1565C0; margin-left: 4px; }
+	.info-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+	.info-item { background: #fff; border: 1px solid #ddd; padding: 5px 10px; font-size: 12px; border-radius: 4px; }
+	.info-item input { border: 1px solid #ccc; border-radius: 3px; padding: 3px 6px; font-size: 12px; }
+	.info-item b { min-width: 70px; display: inline-block; }
+	#view { background: #fff; padding: 10px; border: 1px solid #e0e0e0; overflow-x: clip; }
+	table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+	th, td { border: 1px solid #000; font-size: 8.5px; padding: 2px 3px; overflow-wrap: break-word; vertical-align: top; }
+	th { background: #f2f2f2; text-align: center; }
+	.resizable-th { position: relative; }
+	.col-resizer { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; z-index: 5; user-select: none; touch-action: none; }
+	.col-resizer::after { content: ''; position: absolute; top: 25%; left: 3px; width: 1px; height: 50%; background: #aaa; }
+	.col-resizer:hover { background: rgba(33,150,243,.3); }
+	body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
+	body.wrap-off th, body.wrap-off td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	td.num { text-align: right; }
+	td.ctr { text-align: center; }
+	td.new-col { background: #FFF9C4; }
+	td.auto-col { background: #F3E5F5; }
+	td[contenteditable]:focus { outline: 2px solid #2196F3; outline-offset: -2px; background: #E8F5E9; }
+	th.new-col-h { background: #FFF59D; }
+	th.auto-col-h { background: #E1BEE7; }
+	td.col-b1 { background: #E8F5E9; }
+	td.col-b2 { background: #E3F2FD; }
+	td.col-b3 { background: #FFF3E0; }
+	th.col-b1-h { background: #C8E6C9; }
+	th.col-b2-h { background: #BBDEFB; }
+	th.col-b3-h { background: #FFE0B2; }
+	#banksBar { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+	.bank-box { flex: 1; min-width: 380px; border: 2px solid; border-radius: 6px; padding: 8px 10px; font-size: 12px; background: #fff; }
+	.bank-box .bank-title { font-weight: bold; font-size: 12px; margin-bottom: 6px; padding: 3px 8px; border-radius: 3px; color: #fff; display: inline-block; }
+	.bank-box .bank-total { font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+	.bank-box .bank-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+	.bank-box .bank-fields span { white-space: nowrap; }
+	.bank-box .bank-fields input { border: 1px solid #ccc; border-radius: 3px; padding: 3px 6px; font-size: 12px; }
+	.bank-box.b1 { border-color: #4CAF50; } .bank-box.b1 .bank-title { background: #4CAF50; } .bank-box.b1 .bank-total { color: #2E7D32; }
+	.bank-box.b2 { border-color: #2196F3; } .bank-box.b2 .bank-title { background: #2196F3; } .bank-box.b2 .bank-total { color: #1565C0; }
+	.bank-box.b3 { border-color: #FF9800; } .bank-box.b3 .bank-title { background: #FF9800; } .bank-box.b3 .bank-total { color: #E65100; }
+	#allTotalBar { margin-top: 8px; font-size: 14px; background: #f2f2f2; border: 1px solid #ddd; padding: 8px 10px; border-radius: 4px; font-weight: bold; }
+	#legend { margin: 6px 0 10px 0; font-size: 11px; }
+	.legend-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; margin-right: 8px; }
+	.lg1 { background: #C8E6C9; } .lg2 { background: #BBDEFB; } .lg3 { background: #FFE0B2; }
+	#totalRow td { background: #f2f2f2; font-weight: bold; }
+	#totalRow td.col-b1 { background: #C8E6C9; }
+	#totalRow td.col-b2 { background: #BBDEFB; }
+	#totalRow td.col-b3 { background: #FFE0B2; }
+	#summarySection { margin-top: 16px; border-top: 3px double #000; padding-top: 8px; }
+	#summaryTitle { font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+	#summaryTable td.sum-b1 { background: #C8E6C9; }
+	#summaryTable td.sum-b2 { background: #BBDEFB; }
+	#summaryTable td.sum-b3 { background: #FFE0B2; }
+	#summaryTable td.sum-short { background: #FFCDD2; font-weight: bold; }
+	#summaryTable td.sum-tot { background: #f2f2f2; font-weight: bold; }
+	#summaryTable th.sum-b1-h { background: #C8E6C9; }
+	#summaryTable th.sum-b2-h { background: #BBDEFB; }
+	#summaryTable th.sum-b3-h { background: #FFE0B2; }
+	#summaryTable th.sum-short-h { background: #FFCDD2; }
+	#summaryTable th.sum-tot-h { background: #e0e0e0; }
+	#summarySearchBar { margin: 0 0 8px 0; font-size: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+	#summarySearchBar input { padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; width: 230px; font-size: 12px; }
+	#summaryTable tr.sum-hit td { background: #FFF59D !important; }
+	#summaryTable td.sum-key { font-weight: bold; font-family: Consolas, monospace; }
+	#summarySearchInfo { color: #1565C0; }
+	#filterBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px 0; padding: 8px 10px; border: 1px solid #bcd; border-left: 4px solid #2196F3; background: #eef6fd; border-radius: 4px; font-size: 12px; }
+	#filterBar select, #filterBar input { padding: 4px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 12px; background: #fff; }
+	#filterBar input { width: 250px; }
+	#filterBar button { padding: 5px 10px; }
+	#filterInfo { color: #1565C0; font-weight: bold; }
+	#filterInfo.filter-on { color: #b26a00; }
+	.bank-route-cell { padding: 2px !important; }
+	.bank-route-sel { width: 100%; min-width: 0; max-width: 100%; font-size: 9px; padding: 1px; border: 1px solid #bbb; border-radius: 3px; background: #fff; }
+	#historyModal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 999; align-items: flex-start; justify-content: center; padding: 5vh 20px 40px 20px; }
+	#historyModal .modal-box { background: #fff; width: 100%; max-width: 1100px; max-height: 90vh; display: flex; flex-direction: column; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+	#historyModal .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 2px solid #000; font-weight: bold; font-size: 15px; }
+	#historyModal .modal-toolbar { padding: 10px 16px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #ddd; }
+	#historyModal .modal-toolbar input { flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+	#historyModal .modal-body { padding: 0 16px 16px 16px; overflow: auto; }
+	#historyModal #historyTable { table-layout: auto; margin-top: 10px; }
+	#historyModal #historyTable th, #historyModal #historyTable td { font-size: 12px; padding: 5px 6px; vertical-align: middle; }
+	#historyModal .hist-btn { padding: 3px 10px; font-size: 11px; margin-right: 4px; }
+	.hist-open { background: #2196F3; } .hist-dup { background: #673AB7; } .hist-del { background: #f44336; }
+	.hist-open:hover { background: #1976D2; } .hist-dup:hover { background: #512DA8; } .hist-del:hover { background: #c62828; }
+	.del-btn { background: #f44336; color: #fff; border: none; cursor: pointer; padding: 1px 4px; font-size: 9px; line-height: 1.3; border-radius: 3px; }
+	td.del-cell { overflow: hidden; }
+	#viewTitle { font-size: 16px; font-weight: bold; margin-bottom: 8px; }
+	.empty-msg { text-align: center; color: #999; padding: 30px; font-size: 13px; }
+	@page { size: A4 landscape; margin: 5mm; }
+	@media print { .no-print { display: none !important; } body { background: #fff; } }
+	.generating .no-print { display: none !important; }
+	#grandBar { margin-top: 8px; font-size: 13px; background: #f2f2f2; border: 1px solid #ddd; padding: 8px 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+	<div>
+		<label class="fileLabel" for="fileInput">&#128194; Upload Excel (bisa banyak file)</label>
+		<input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+		<button id="addRowBtn" class="blue">+ Tambah Baris</button>
+		<button id="clearRowsBtn" class="red" title="Hapus semua baris (info & kotak bank tetap)">&#128465; Hapus Semua Baris</button>
+		<button id="undoBtn" class="gray" disabled title="Undo (Ctrl+Z)">&#8630; Undo</button>
+		<button id="redoBtn" class="gray" disabled title="Redo (Ctrl+Y)">&#8631; Redo</button>
+		<button id="wrapToggleBtn" class="blue" title="Aktif/nonaktifkan wrap teks pada sel">&#8597; Wrap Teks: ON</button>
+		<button id="resetColWidthsBtn" class="gray" title="Kembalikan lebar semua kolom ke default">&#8634; Reset Lebar Kolom</button>
+		<button id="copyAllBtn" class="blue" title="Copy semua baris ke clipboard (format tempel ke Excel)">&#128203; Copy Semua Baris</button>
+		<button id="downloadExcel" class="darkgreen">Download Excel</button>
+		<button id="downloadRekapExcel" class="orange">Download Rekap Excel</button>
+		<button id="rekapRefBtn" class="blue" title="Buka rekap gabungan per No Referensi di tab baru (banyak baris dengan referensi sama dijumlah jadi 1)">&#128202; Rekap per Referensi (Tab Baru)</button>
+		<button id="printDetailBtn" class="orange" title="Buka & cetak rekap detail per baris">&#128424; Print Rekap Detail</button>
+		<button id="saveHistoryBtn" class="purple">&#128190; Simpan ke Riwayat</button>
+		<button id="historyBtn" class="gray">&#128218; Riwayat (<span id="historyCount">0</span>)</button>
+		<button id="downloadPDF">Unduh PDF (Landscape)</button>
+		<button id="printBtn" class="gray">Print</button>
+		<span id="statusText"></span>
+	</div>
+	<div class="hint">Upload file <b>input_transfer_wuling.xlsx</b> &mdash; bisa <b>banyak file sekaligus</b> (semua sheet yang berisi header "No Surat Tugas" ikut digabung). Kalau tabel sudah berisi data, akan ditanya: <b>OK = tambah/gabung</b>, <b>Cancel = ganti semua</b>. Warna kolom = kelompok bank transfer: <b>hijau = Bank 1 (Notis)</b>, <b>biru = Bank 2 (BPKB-BRI, BPKB, K Gesek, STCK, Sput POLDA)</b>, <b>oranye = Bank 3 (Proses, Sput Samsat, kasir)</b>. Detail transfer per bank ada di 3 kotak bawah tabel. Semua sel bisa diedit langsung. Samsat otomatis dari No Surat Tugas. <b>Wrap Teks</b> di toolbar mengatur teks sel turun baris / satu baris; <b>garis kolom di header bisa digeser</b> untuk mengatur lebar (klik 2x = reset kolom itu). <b>Filter:</b> pilih kolom (mis. No Surat Tugas) + kata kunci &rarr; tabel input &amp; rekap hanya menampilkan baris yang cocok; kotak bank &amp; export ikut baris yang tampil. Kosongkan kata kunci / klik <b>Hapus Filter</b> untuk menampilkan semua. <b>Rekap per Referensi</b> membuka tab baru yang menggabungkan semua baris dengan No Referensi sama menjadi 1 baris rekap; <b>Print Rekap Detail</b> membuka &amp; mencetak rekap detail per baris.<br><b>Paste dari Excel:</b> copy data <b>sebanyak apa pun barisnya</b> (disarankan ikut baris header) lalu Ctrl+V di halaman ini &rarr; semua baris ditambahkan &amp; kolom dipetakan dari nama header (urutan kolom bebas). Atau copy tanpa header lalu klik sel tujuan &rarr; Ctrl+V &rarr; data mengisi ke kanan &amp; bawah dari sel itu. <b>Copy Semua Baris</b> menyalin seluruh tabel (dengan header) siap paste ke Excel.</div>
+</div>
+
+<div id="view">
+	<div id="viewTitle">INPUT TRANSFER WULING</div>
+	<div class="info-bar">
+		<span class="info-item"><b>Tgl. Order</b> <input id="tglOrderInp" style="width:110px" placeholder="tgl order"></span>
+		<span class="info-item"><b>Status</b> <input id="statusInp" style="width:110px" placeholder="status"></span>
+	</div>
+	<div id="legend">
+		<span class="legend-chip lg1"><b>BANK 1</b> = Notis</span>
+		<span class="legend-chip lg2"><b>BANK 2</b> = BPKB-BRI + BPKB + K Gesek + STCK + Sput POLDA</span>
+		<span class="legend-chip lg3"><b>BANK 3</b> = Proses + Sput Samsat + kasir</span>
+	</div>
+	<div id="filterBar" class="no-print">
+		<b>&#128269; Filter:</b>
+		<select id="filterCol" title="Pilih kolom yang dicari">
+			<option value="no_st">No Surat Tugas</option>
+			<option value="nama">Nama</option>
+			<option value="no_rangka">No Rangka</option>
+			<option value="spk">SPK</option>
+			<option value="cabang">Cabang</option>
+			<option value="samsat">Samsat</option>
+			<option value="tipe">Tipe</option>
+			<option value="bank_tujuan">Bank Tujuan</option>
+			<option value="no_pol">No Pol</option>
+			<option value="__all__">Semua kolom</option>
+		</select>
+		<input id="filterInp" placeholder="ketik kata kunci... (kosong = tampil semua)">
+		<button id="filterResetBtn" class="gray" disabled title="Hapus filter &amp; tampilkan semua baris">&#10005; Hapus Filter</button>
+		<span id="filterInfo"></span>
+	</div>
+	<table id="mainTable">
+		<thead></thead>
+		<tbody></tbody>
+		<tfoot></tfoot>
+	</table>
+	<div id="banksBar">
+		<div class="bank-box b1">
+			<div class="bank-title">TRANSFER BANK 1</div>
+			<div class="bank-total" id="bankTotal1">Rp 0</div>
+			<div class="bank-fields">
+				<span><b>Bank Tujuan</b> <input id="b1BankInp" style="width:120px" placeholder="bank"></span>
+				<span><b>No Referensi</b> <input id="b1RefInp" style="width:140px" placeholder="no referensi"></span>
+				<span><b>Tgl Transfer</b> <input id="b1TglInp" style="width:80px" placeholder="tgl"></span>
+			</div>
+		</div>
+		<div class="bank-box b2">
+			<div class="bank-title">TRANSFER BANK 2</div>
+			<div class="bank-total" id="bankTotal2">Rp 0</div>
+			<div class="bank-fields">
+				<span><b>Bank Tujuan</b> <input id="b2BankInp" style="width:120px" placeholder="bank"></span>
+				<span><b>No Referensi</b> <input id="b2RefInp" style="width:140px" placeholder="no referensi"></span>
+				<span><b>Tgl Transfer</b> <input id="b2TglInp" style="width:80px" placeholder="tgl"></span>
+			</div>
+		</div>
+		<div class="bank-box b3">
+			<div class="bank-title">TRANSFER BANK 3</div>
+			<div class="bank-total" id="bankTotal3">Rp 0</div>
+			<div class="bank-fields">
+				<span><b>Bank Tujuan</b> <input id="b3BankInp" style="width:120px" placeholder="bank"></span>
+				<span><b>No Referensi</b> <input id="b3RefInp" style="width:140px" placeholder="no referensi"></span>
+				<span><b>Tgl Transfer</b> <input id="b3TglInp" style="width:80px" placeholder="tgl"></span>
+			</div>
+		</div>
+	</div>
+	<div id="grandBar">
+		<b>Total Transfer Bank 2</b> <span style="color:#777">(sesuai kolom Bank Tujuan tiap baris)</span>: <span id="grandTransfer">Rp 0</span>
+		&nbsp;|&nbsp; <b>Total Semua Bank (1+2+3):</b> <span id="allTotal">Rp 0</span>
+		&nbsp;|&nbsp; <b>Kurang Transfer:</b> <span id="kurangTotal">Rp 0</span>
+		&nbsp;|&nbsp; <b>Dari footer file:</b> <span id="payTotalFromFooter">-</span>
+	</div>
+	<div id="summarySection" style="display:none">
+		<div id="summaryTitle">REKAP YANG HARUS DITRANSFER &amp; PEMBAGIAN BANK</div>
+		<div id="summarySearchBar" class="no-print">
+			<span><b>Kata kunci No Rangka:</b> <input id="summarySearchInp" placeholder="ketik no rangka..."></span>
+			<span id="summarySearchInfo"></span>
+		</div>
+		<table id="summaryTable">
+			<thead></thead>
+			<tbody></tbody>
+			<tfoot></tfoot>
+		</table>
+	</div>
+	<div class="empty-msg" id="emptyMsg">Belum ada data. Upload file Excel atau klik "+ Tambah Baris".</div>
+</div>
+
+<div id="historyModal" class="no-print" style="display:none">
+	<div class="modal-box">
+		<div class="modal-head">
+			<span>RIWAYAT TRANSAKSI</span>
+			<button class="gray" id="historyCloseBtn" style="margin:0">Tutup &#10005;</button>
+		</div>
+		<div class="modal-toolbar">
+			<input id="historySearch" placeholder="Cari judul / nama / no surat tugas / no pol / tanggal...">
+			<span id="historyInfo" class="hint"></span>
+		</div>
+		<div class="modal-body">
+			<table id="historyTable">
+				<thead>
+					<tr>
+						<th style="width:4%">#</th>
+						<th style="width:16%">Disimpan</th>
+						<th>Judul</th>
+						<th style="width:7%">Baris</th>
+						<th style="width:16%">Total Semua Bank</th>
+						<th style="width:22%">Aksi</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+			<div id="historyEmpty" class="empty-msg">Belum ada riwayat transaksi. Isi data di tabel lalu klik "Simpan ke Riwayat".</div>
+		</div>
+	</div>
+</div>
+
+<script>
+// ============ KONFIGURASI KOLOM ============
+const FIELDS = [
+	{ key:'no',          label:'No',             type:'int' },
+	{ key:'no_st',       label:'No Surat Tugas',type:'text' },
+	{ key:'spk',         label:'SPK',            type:'text' },
+	{ key:'tgl_faktur',  label:'Tgl Faktur',     type:'text' },
+	{ key:'cabang',      label:'Cabang',         type:'text' },
+	{ key:'nama',        label:'Nama',           type:'text' },
+	{ key:'no_rangka',   label:'No Rangka',      type:'text' },
+	{ key:'tipe',        label:'Tipe',           type:'text' },
+	{ key:'notis',       label:'Notis',          type:'num', bank:'b1' },
+	{ key:'bpkb_bri',    label:'BPKB-BRI',      type:'num', bank:'b2' },
+	{ key:'bpkb',        label:'BPKB',           type:'num', bank:'b2' },
+	{ key:'k_gesek',     label:'K Gesek',        type:'num', bank:'b2' },
+	{ key:'proses',      label:'Proses',         type:'num', bank:'b3' },
+	{ key:'sput_samsat', label:'Sput Samsat',    type:'num', bank:'b3' },
+	{ key:'stck',        label:'STCK',           type:'num', bank:'b2' },
+	{ key:'kasir',       label:'kasir',          type:'num', bank:'b3' },
+	{ key:'sput_polda',  label:'Sput POLDA',     type:'num', bank:'b2' },
+	{ key:'keterangan',  label:'Keterangan',     type:'text' },
+	{ key:'samsat',      label:'Samsat',         type:'auto' },
+	{ key:'bank_tujuan', label:'Bank Tujuan',    type:'text', isNew:true },
+	{ key:'no_referensi',label:'No Referensi',   type:'text', isNew:true },
+	{ key:'tgl_transfer',label:'Tgl Transfer',   type:'text', isNew:true },
+	{ key:'no_pol',      label:'No Pol',         type:'text', isNew:true }
+];
+const FIELD_W = { no:'2.5%', no_st:'7%', spk:'6%', tgl_faktur:'5%', cabang:'5%', nama:'7%', no_rangka:'7.5%', tipe:'12%', notis:'4.5%', bpkb_bri:'4%', bpkb:'4%', k_gesek:'4%', proses:'4%', sput_samsat:'4%', stck:'4%', kasir:'4%', sput_polda:'4%', keterangan:'4%', samsat:'5%', bank_tujuan:'6%', no_referensi:'7%', tgl_transfer:'5%', no_pol:'5%' };
+
+const HEADER_ALIAS = {
+	'no':'no','no surat tugas':'no_st','spk':'spk','tgl faktur':'tgl_faktur','tgl. faktur':'tgl_faktur',
+	'cabang':'cabang','nama':'nama','no rangka':'no_rangka','no. rangka':'no_rangka','tipe':'tipe',
+	'notis':'notis','bpkb-bri':'bpkb_bri','bpkb bri':'bpkb_bri','bpkb - bri':'bpkb_bri','bpkb':'bpkb',
+	'k gesek':'k_gesek','proses':'proses','sput samsat':'sput_samsat','stck':'stck','kasir':'kasir',
+	'sput polda':'sput_polda','keterangan':'keterangan','samsat':'samsat','bank tujuan':'bank_tujuan',
+	'no referensi':'no_referensi','no. referensi':'no_referensi','tgl transfer':'tgl_transfer',
+	'tgl. transfer':'tgl_transfer','no pol':'no_pol','no. pol':'no_pol','nopol':'no_pol','nomor polisi':'no_pol'
+};
+
+const SAMSAT_MAP = {
+	'SBEK':'Bekasi','SCIK':'Cikarang','SSUK':'Sukmajaya','SCIN':'Cinere','SCLG':'Cilegon',
+	'SBLR':'Balaraja','SSRKT':'Serang Kota','SSRKB':'Serang Kab','SLBK':'Lebak','SPDGL':'Pandeglang',
+	'SJTI':'Timur','SJUP':'Utara','SJPU':'Pusat','SJBA':'Barat','SJSE':'Selatan'
+};
+
+// ============ STATE ============
+let state = {
+	info: { tgl_order:'', status:'' },
+	pay: { bank:'', ref:'', tgl:'', total:0 },
+	banks: {
+		b1: { bank:'', ref:'', tgl:'' },
+		b2: { bank:'', ref:'', tgl:'' },
+		b3: { bank:'', ref:'', tgl:'' }
+	},
+	rows: [],
+	currentTrxId: null
+};
+
+// ============ HELPERS ============
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(v){
+	// SheetJS membuat Date di ~tengah malam lokal dikurangi 4 detik (quirk epoch excel)
+	// jadi ditambah 4 detik supaya jatuh di tanggal yang benar
+	const t = new Date(v.getTime() + 4000);
+	const dd = String(t.getDate()).padStart(2, '0');
+	return dd + '-' + MONTHS[t.getMonth()] + '-' + String(t.getFullYear()).slice(-2);
+}
+function fmtVal(v){
+	if (v === null || v === undefined) return '';
+	if (v instanceof Date) return fmtDate(v);
+	return String(v).trim();
+}
+function toNum(v){
+	if (v === null || v === undefined || v === '') return 0;
+	if (typeof v === 'number') return Math.round(v);
+	const s = String(v).replace(/[^0-9-]/g, '');
+	const n = parseInt(s, 10);
+	return isNaN(n) ? 0 : n;
+}
+function parseNumStr(s){
+	const n = toNum(s);
+	return n;
+}
+function samsatFromNo(st){
+	if (!st) return '';
+	const s = String(st).trim().toUpperCase();
+	if (!s) return '';
+	return SAMSAT_MAP[s.slice(-5)] || SAMSAT_MAP[s.slice(-4)] || '';
+}
+// kolom Bank Tujuan: "Transfer Bank 1/2/3" (juga menerima "transfer 1", "bank 1", "1", dll)
+function bankRouteOf(v){
+	const s = normHeader(v).replace(/[^a-z0-9]+/g, ' ').trim();
+	if (!s) return null;
+	const m = s.match(/(?:transfer bank|transfer|bank|tf|b)\s*([123])\b/);
+	if (m) return 'b' + m[1];
+	if (/^[123]$/.test(s)) return 'b' + s;
+	return null;
+}
+function canonicalBankRoute(v){
+	const r = bankRouteOf(v);
+	return r ? 'Transfer Bank ' + r.slice(1) : null;
+}
+function rowTransfer(r){
+	return (Number(r.bpkb_bri)||0) + (Number(r.bpkb)||0) + (Number(r.k_gesek)||0) + (Number(r.stck)||0) + (Number(r.sput_polda)||0);
+}
+// ============ KELOMPOK TRANSFER BANK ============
+const BANK_GROUPS = {
+	b1: { name:'Bank 1', cols:'Notis',                                            keys:['notis'] },
+	b2: { name:'Bank 2', cols:'BPKB-BRI + BPKB + K Gesek + STCK + Sput POLDA',    keys:['bpkb_bri','bpkb','k_gesek','stck','sput_polda'] },
+	b3: { name:'Bank 3', cols:'Proses + Sput Samsat + kasir',                     keys:['proses','sput_samsat','kasir'] }
+};
+function bankTotal(bk){
+	let t = 0;
+	filteredRows().forEach(r => { t += rowBankAmounts(r)[bk] || 0; });
+	return t;
+}
+// jumlah per baris: total yang hrs ditransfer + pembagian per bank
+// Bank Tujuan menentukan bank mana yang menerima komponennya:
+//   Transfer Bank 1 -> Notis
+//   Transfer Bank 2 -> BPKB-BRI + BPKB + K Gesek + STCK + Sput POLDA
+//   Transfer Bank 3 -> Proses + Sput Samsat + kasir
+// Kolom bank lain dibiarkan 0, selisihnya masuk "Kurang Transfer".
+// Kalau Bank Tujuan kosong, pakai pembagian otomatis lama (semua komponen
+// masuk ke bank-nya masing-masing, kurang transfer = 0).
+function rowBankAmounts(r){
+	const g1 = Number(r.notis) || 0;
+	const g2 = rowTransfer(r);
+	const g3 = (Number(r.proses)||0) + (Number(r.sput_samsat)||0) + (Number(r.kasir)||0);
+	const total = g1 + g2 + g3;
+	const route = bankRouteOf(r.bank_tujuan);
+	let b1 = 0, b2 = 0, b3 = 0;
+	if (route === 'b1') b1 = g1;
+	else if (route === 'b2') b2 = g2;
+	else if (route === 'b3') b3 = g3;
+	else { b1 = g1; b2 = g2; b3 = g3; }
+	return { b1: b1, b2: b2, b3: b3, total: total, kurang: total - b1 - b2 - b3 };
+}
+
+// ============ KOLOM TABEL REKAP ============
+const SUM_FIELDS = [
+	{ key:'no',            label:'No',                          type:'int' },
+	{ key:'no_st',         label:'No Surat Tugas',              type:'text' },
+	{ key:'spk',           label:'SPK',                          type:'text' },
+	{ key:'tgl_faktur',    label:'Tgl Faktur',                   type:'text' },
+	{ key:'cabang',        label:'Cabang',                       type:'text' },
+	{ key:'nama',          label:'Nama',                         type:'text' },
+	{ key:'no_rangka',     label:'No Rangka',                    type:'text' },
+	{ key:'tipe',          label:'Tipe',                         type:'text' },
+	{ key:'total_transfer',label:'Total yang hrs ditransfer',    type:'num', bank:'tot' },
+	{ key:'bank1',         label:'TRANSFER BANK 1',              type:'num', bank:'b1' },
+	{ key:'bank2',         label:'TRANSFER BANK 2',              type:'num', bank:'b2' },
+	{ key:'bank3',         label:'TRANSFER BANK 3',              type:'num', bank:'b3' },
+	{ key:'kurang',        label:'Kurang Transfer',              type:'num', bank:'short' },
+	{ key:'bank_tujuan',   label:'Bank Tujuan',                  type:'text' },
+	{ key:'no_referensi',  label:'No Referensi',                 type:'text' }
+];
+const SUM_FIELD_W = { no:'3%', no_st:'9%', spk:'7%', tgl_faktur:'5%', cabang:'5%', nama:'7%', no_rangka:'9%', tipe:'10%', total_transfer:'9%', bank1:'7%', bank2:'7%', bank3:'7%', kurang:'7%', bank_tujuan:'8%', no_referensi:'8%' };
+function setStatus(msg){
+	document.getElementById('statusText').textContent = msg || '';
+}
+function normHeader(h){
+	return String(h || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// ============ BUILD TABLE HEAD/FOOT ============
+function buildHeadFoot(){
+	const thead = document.querySelector('#mainTable thead');
+	thead.innerHTML = '';
+	const tr = document.createElement('tr');
+	FIELDS.forEach(f => {
+		const th = document.createElement('th');
+		th.textContent = f.label;
+		th.style.width = FIELD_W[f.key] || '5%';
+		if (f.isNew) th.classList.add('new-col-h');
+		if (f.type === 'auto') th.classList.add('auto-col-h');
+		if (f.bank) th.classList.add('col-' + f.bank + '-h');
+		tr.appendChild(th);
+	});
+	const thA = document.createElement('th');
+	thA.textContent = 'Aksi';
+	thA.style.width = '2.5%';
+	thA.className = 'no-print';
+	tr.appendChild(thA);
+	thead.appendChild(tr);
+
+	const tfoot = document.querySelector('#mainTable tfoot');
+	tfoot.innerHTML = '';
+	const tf = document.createElement('tr');
+	tf.id = 'totalRow';
+	const tdLabel = document.createElement('td');
+	tdLabel.colSpan = 8;
+	tdLabel.innerHTML = '<strong>JUMLAH</strong>';
+	tdLabel.style.textAlign = 'right';
+	tf.appendChild(tdLabel);
+	FIELDS.slice(8).forEach(f => {
+		const td = document.createElement('td');
+		td.dataset.key = f.key;
+		if (f.type === 'num') td.classList.add('num');
+		if (f.bank) td.classList.add('col-' + f.bank);
+		tf.appendChild(td);
+	});
+	const tdA = document.createElement('td');
+	tdA.className = 'no-print';
+	tf.appendChild(tdA);
+	tfoot.appendChild(tf);
+
+	const tbl = document.getElementById('mainTable');
+	const keys = FIELDS.map(f => f.key).concat('__action__');
+	addColResizers(tbl, keys);
+	applySavedColWidths(tbl, keys);
+}
+
+// ============ LEBAR KOLOM (RESIZE) & WRAP ============
+const COLW_KEY = 'input_transfer_wuling_colw_v2';
+const WRAP_KEY = 'input_transfer_wuling_wrap_v1';
+const MIN_COL_W = 36;
+const COL_MIN_PX = 14;
+const ACTION_MIN_PX = 28;
+
+function loadJSON(key, dflt){
+	try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : dflt; }
+	catch (e) { return dflt; }
+}
+function saveJSON(key, val){
+	try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+function savedWidths(){
+	const v = loadJSON(COLW_KEY, {});
+	return (v && typeof v === 'object') ? v : {};
+}
+
+// tambahkan handle geser di kanan tiap header kolom
+function addColResizers(table, keys){
+	if (!table) return;
+	const ths = Array.from(table.querySelectorAll('thead th'));
+	ths.forEach((th, i) => {
+		if (th.querySelector('.col-resizer')) return;
+		th.classList.add('resizable-th');
+		const h = document.createElement('span');
+		h.className = 'col-resizer no-print';
+		h.dataset.table = table.id;
+		h.dataset.key = keys[i] || ('col' + i);
+		h.title = 'Geser untuk mengatur lebar kolom (klik 2x = reset)';
+		h.addEventListener('pointerdown', startColResize);
+		h.addEventListener('dblclick', e => {
+			e.preventDefault();
+			e.stopPropagation();
+			resetColWidth(h.dataset.table, h.dataset.key);
+		});
+		th.appendChild(h);
+	});
+}
+
+// hitung persentase kolom dari bobot px, selalu total 100% dan tiap kolom
+// minimal sesuai minPx (angka atau array per kolom) supaya isi tidak meluber
+// -> tidak ada garis geser kiri-kanan
+function pctFromPx(px, tableWidth, minPx){
+	const n = px.length;
+	const mins = px.map((w, i) => Array.isArray(minPx) ? (Number(minPx[i]) || 0) : (Number(minPx) || 0));
+	const total = px.reduce((s, w) => s + (Number(w) || 0), 0) || 1;
+	if (!tableWidth || tableWidth <= 0) {
+		return px.map(w => (Number(w) || 0) / total * 100);
+	}
+	let out = px.map(w => (Number(w) || 0) / total * tableWidth);
+	const minTotal = mins.reduce((s, m) => s + m, 0);
+	if (minTotal <= tableWidth) {
+		for (let iter = 0; iter < 12; iter++) {
+			const below = out.map((w, i) => w < mins[i] - 0.5);
+			if (!below.some(Boolean)) break;
+			const fixedTotal = out.reduce((s, w, i) => s + (below[i] ? mins[i] : 0), 0);
+			const freeSum = out.reduce((s, w, i) => s + (below[i] ? 0 : w), 0);
+			if (freeSum <= 0) {
+				out = out.map((w, i) => below[i] ? mins[i] : w);
+				break;
+			}
+			const f = Math.max(0, tableWidth - fixedTotal) / freeSum;
+			out = out.map((w, i) => below[i] ? mins[i] : w * f);
+		}
+	}
+	return out.map(w => w / tableWidth * 100);
+}
+function normPercents(weights){
+	const sum = weights.reduce((s, w) => s + (Number(w) || 0), 0) || 1;
+	return weights.map(w => (Number(w) || 0) / sum * 100);
+}
+function applySavedColWidths(table, keys){
+	if (!table) return;
+	const ths = Array.from(table.querySelectorAll('thead th'));
+	const defW = table.id === 'summaryTable' ? SUM_FIELD_W : FIELD_W;
+	const saved = savedWidths()[table.id] || {};
+	const weights = ths.map((th, i) => {
+		const k = keys[i];
+		if (k && saved[k]) return Number(saved[k]);
+		if (k === '__action__') return 4.5;
+		return parseFloat(defW[k]) || 5;
+	});
+	const mins = keys.map(k => k === '__action__' ? ACTION_MIN_PX : COL_MIN_PX);
+	const avail = table.clientWidth || (table.parentElement ? table.parentElement.clientWidth : 0);
+	const pcts = avail ? pctFromPx(weights, avail, mins) : normPercents(weights);
+	ths.forEach((th, i) => { th.style.width = pcts[i].toFixed(3) + '%'; });
+	table.style.width = ''; // biarkan 100% dari container
+}
+
+let colDrag = null;
+function startColResize(e){
+	if (e.button !== undefined && e.button !== 0) return;
+	e.preventDefault();
+	e.stopPropagation();
+	const handle = e.currentTarget;
+	const table = document.getElementById(handle.dataset.table);
+	if (!table) return;
+	const ths = Array.from(table.querySelectorAll('thead th'));
+	const idx = ths.indexOf(handle.closest('th'));
+	const px = ths.map(t => t.getBoundingClientRect().width);
+	const mins = ths.map(t => {
+		const h = t.querySelector('.col-resizer');
+		return (h && h.dataset.key === '__action__') ? ACTION_MIN_PX : COL_MIN_PX;
+	});
+	colDrag = {
+		table: table, ths: ths, idx: idx, tableId: table.id, key: handle.dataset.key,
+		startX: e.clientX, startW: px[idx], px: px, mins: mins
+	};
+	document.body.classList.add('col-resizing');
+	window.addEventListener('pointermove', onColResizeMove);
+	window.addEventListener('pointerup', endColResize);
+	window.addEventListener('pointercancel', endColResize);
+}
+function onColResizeMove(e){
+	if (!colDrag) return;
+	e.preventDefault();
+	const px = colDrag.px.slice();
+	px[colDrag.idx] = Math.max(MIN_COL_W, colDrag.startW + (e.clientX - colDrag.startX));
+	// normalisasi ke 100% + jaga lebar minimum tiap kolom
+	const avail = colDrag.table.clientWidth || 0;
+	const pcts = pctFromPx(px, avail, colDrag.mins);
+	colDrag.ths.forEach((t, i) => { t.style.width = pcts[i].toFixed(3) + '%'; });
+	colDrag.table.style.width = '';
+}
+function endColResize(){
+	if (!colDrag) return;
+	const widths = savedWidths();
+	widths[colDrag.tableId] = {};
+	colDrag.ths.forEach(t => {
+		const h = t.querySelector('.col-resizer');
+		if (h) widths[colDrag.tableId][h.dataset.key] = parseFloat(t.style.width) || 0;
+	});
+	saveJSON(COLW_KEY, widths);
+	document.body.classList.remove('col-resizing');
+	window.removeEventListener('pointermove', onColResizeMove);
+	window.removeEventListener('pointerup', endColResize);
+	window.removeEventListener('pointercancel', endColResize);
+	colDrag = null;
+}
+// reset lebar 1 kolom (double-click handle)
+function resetColWidth(tableId, key){
+	const widths = savedWidths();
+	if (widths[tableId]) {
+		delete widths[tableId][key];
+		if (!Object.keys(widths[tableId]).length) delete widths[tableId];
+	}
+	saveJSON(COLW_KEY, widths);
+	rebuildTableWidths();
+}
+// reset semua lebar kolom
+function resetAllColWidths(){
+	saveJSON(COLW_KEY, {});
+	rebuildTableWidths();
+	setStatus('Lebar semua kolom dikembalikan ke default');
+	setTimeout(() => setStatus(''), 4000);
+}
+function rebuildTableWidths(){
+	buildHeadFoot();
+	render();
+	if (document.getElementById('summarySection').style.display !== 'none') renderSummary();
+}
+
+// wrap teks sel (default ON)
+function setWrap(on, persist){
+	document.body.classList.toggle('wrap-off', !on);
+	const btn = document.getElementById('wrapToggleBtn');
+	if (btn) {
+		btn.innerHTML = on ? '&#8597; Wrap Teks: ON' : '&#8597; Wrap Teks: OFF';
+		btn.title = on ? 'Wrap aktif — klik untuk mematikan (teks jadi 1 baris)' : 'Wrap mati — klik untuk mengaktifkan wrap';
+		btn.classList.toggle('blue', on);
+		btn.classList.toggle('gray', !on);
+	}
+	if (persist) saveJSON(WRAP_KEY, !!on);
+}
+
+// ============ FILTER BARIS ============
+const rowFilter = { col: 'no_st', q: '' };
+function filterActive(){ return String(rowFilter.q).trim() !== ''; }
+// daftar baris yang lolos filter, lengkap dengan index aslinya (untuk edit/hapus)
+function filteredEntries(){
+	const all = state.rows.map((r, i) => ({ r: r, i: i }));
+	const q = String(rowFilter.q).trim().toLowerCase();
+	if (!q) return all;
+	const col = rowFilter.col;
+	return all.filter(({ r }) => {
+		const raw = col === '__all__'
+			? FIELDS.map(f => r[f.key]).join(' ')
+			: (r[col] === null || r[col] === undefined ? '' : r[col]);
+		return String(raw).toLowerCase().indexOf(q) >= 0;
+	});
+}
+function filteredRows(){ return filteredEntries().map(x => x.r); }
+function resetFilter(){
+	if (!filterActive() && !document.getElementById('filterInp').value) return;
+	rowFilter.q = '';
+	document.getElementById('filterInp').value = '';
+}
+function updateFilterInfo(){
+	const el = document.getElementById('filterInfo');
+	if (!el) return;
+	const total = state.rows.length;
+	const btn = document.getElementById('filterResetBtn');
+	if (filterActive()) {
+		const n = filteredEntries().length;
+		el.textContent = 'Menampilkan ' + n + ' dari ' + total + ' baris (total & export mengikuti tampilan)';
+		el.classList.add('filter-on');
+		if (btn) btn.disabled = false;
+	} else {
+		el.textContent = total ? 'Menampilkan semua ' + total + ' baris' : '';
+		el.classList.remove('filter-on');
+		if (btn) btn.disabled = true;
+	}
+}
+
+// ============ RENDER ============
+function render(){
+	document.getElementById('tglOrderInp').value = state.info.tgl_order || '';
+	document.getElementById('statusInp').value = state.info.status || '';
+	['b1','b2','b3'].forEach(bk => {
+		document.getElementById(bk + 'BankInp').value = state.banks[bk].bank || '';
+		document.getElementById(bk + 'RefInp').value = state.banks[bk].ref || '';
+		document.getElementById(bk + 'TglInp').value = state.banks[bk].tgl || '';
+	});
+
+	const tbody = document.querySelector('#mainTable tbody');
+	tbody.innerHTML = '';
+	const frag = document.createDocumentFragment();
+	filteredEntries().forEach(({ r, i }) => {
+		const tr = document.createElement('tr');
+		FIELDS.forEach(f => {
+			const td = document.createElement('td');
+			td.dataset.idx = i;
+			td.dataset.key = f.key;
+			const v = r[f.key];
+			if (f.key === 'bank_tujuan') {
+				// dropdown: Transfer Bank 1/2/3 (nilai lama yang tidak standar tetap ditampilkan)
+				td.classList.add('bank-route-cell');
+				const sel = document.createElement('select');
+				sel.className = 'bank-route-sel';
+				const opts = ['', 'Transfer Bank 1', 'Transfer Bank 2', 'Transfer Bank 3'];
+				if (v && opts.indexOf(v) < 0) opts.push(v);
+				opts.forEach(o => {
+					const op = document.createElement('option');
+					op.value = o;
+					op.textContent = o || '— (otomatis) —';
+					sel.appendChild(op);
+				});
+				sel.value = v || '';
+				sel.onchange = () => {
+					state.rows[i].bank_tujuan = sel.value;
+					render();
+					commitUndo();
+				};
+				td.appendChild(sel);
+			} else {
+				td.contentEditable = 'true';
+				if (f.key === 'no') { td.textContent = v; td.classList.add('ctr'); }
+				else if (f.type === 'num') { td.textContent = (v ? Number(v).toLocaleString('id-ID') : ''); td.classList.add('num'); }
+				else { td.textContent = v || ''; }
+			}
+			if (f.isNew) td.classList.add('new-col');
+			if (f.type === 'auto') td.classList.add('auto-col');
+			if (f.bank) td.classList.add('col-' + f.bank);
+			tr.appendChild(td);
+		});
+		const tdA = document.createElement('td');
+		tdA.className = 'no-print del-cell';
+		tdA.style.textAlign = 'center';
+		const btn = document.createElement('button');
+		btn.className = 'del-btn';
+		btn.textContent = '\u2715';
+		btn.title = 'Hapus baris';
+		btn.onclick = () => {
+			if (confirm('Hapus baris no ' + r.no + '?')) {
+				state.rows.splice(i, 1);
+				renumber();
+				render();
+				commitUndo();
+			}
+		};
+		tdA.appendChild(btn);
+		tr.appendChild(tdA);
+		frag.appendChild(tr);
+	});
+	tbody.appendChild(frag);
+	const em = document.getElementById('emptyMsg');
+	if (!state.rows.length) {
+		em.textContent = 'Belum ada data. Upload file Excel atau klik "+ Tambah Baris".';
+		em.style.display = 'block';
+	} else if (!filteredEntries().length) {
+		em.textContent = 'Tidak ada baris yang cocok dengan filter. Klik "Hapus Filter" untuk menampilkan semua.';
+		em.style.display = 'block';
+	} else {
+		em.style.display = 'none';
+	}
+	updateFilterInfo();
+	recalcTotals();
+}
+
+function renumber(){
+	state.rows.forEach((r, i) => { r.no = i + 1; });
+}
+
+function recalcTotals(){
+	const sums = {};
+	FIELDS.forEach(f => { if (f.type === 'num') sums[f.key] = 0; });
+	filteredRows().forEach(r => {
+		FIELDS.forEach(f => { if (f.type === 'num') sums[f.key] += Number(r[f.key]) || 0; });
+	});
+	document.querySelectorAll('#totalRow td[data-key]').forEach(td => {
+		const k = td.dataset.key;
+		if (sums[k] !== undefined) td.textContent = sums[k] ? sums[k].toLocaleString('id-ID') : '';
+		else td.textContent = '';
+	});
+	const t1 = bankTotal('b1'), t2 = bankTotal('b2'), t3 = bankTotal('b3');
+	let tKurang = 0;
+	filteredRows().forEach(r => { tKurang += rowBankAmounts(r).kurang; });
+	document.getElementById('bankTotal1').textContent = 'Rp ' + t1.toLocaleString('id-ID');
+	document.getElementById('bankTotal2').textContent = 'Rp ' + t2.toLocaleString('id-ID');
+	document.getElementById('bankTotal3').textContent = 'Rp ' + t3.toLocaleString('id-ID');
+	document.getElementById('grandTransfer').textContent = 'Rp ' + t2.toLocaleString('id-ID');
+	document.getElementById('allTotal').textContent = 'Rp ' + (t1 + t2 + t3).toLocaleString('id-ID');
+	document.getElementById('kurangTotal').textContent = 'Rp ' + tKurang.toLocaleString('id-ID');
+	document.getElementById('payTotalFromFooter').textContent = state.pay.total ? 'Rp ' + state.pay.total.toLocaleString('id-ID') : '-';
+	renderSummary();
+}
+
+// ============ TABEL REKAP ============
+function renderSummary(){
+	const sec = document.getElementById('summarySection');
+	const srows = filteredRows();
+	if (!srows.length) {
+		sec.style.display = 'none';
+		document.getElementById('summarySearchInfo').textContent = '';
+		return;
+	}
+	sec.style.display = 'block';
+
+	// header
+	const thead = document.querySelector('#summaryTable thead');
+	thead.innerHTML = '';
+	const trH = document.createElement('tr');
+	SUM_FIELDS.forEach(f => {
+		const th = document.createElement('th');
+		th.textContent = f.label;
+		th.style.width = SUM_FIELD_W[f.key] || '8%';
+		if (f.bank) th.classList.add('sum-' + f.bank + '-h');
+		trH.appendChild(th);
+	});
+	thead.appendChild(trH);
+	const sumTbl = document.getElementById('summaryTable');
+	const sumKeys = SUM_FIELDS.map(f => f.key);
+	addColResizers(sumTbl, sumKeys);
+	applySavedColWidths(sumTbl, sumKeys);
+
+	// baris data
+	const kw = (document.getElementById('summarySearchInp').value || '').trim().toLowerCase();
+	let hits = 0;
+	const tbody = document.querySelector('#summaryTable tbody');
+	tbody.innerHTML = '';
+	srows.forEach(r => {
+		const a = rowBankAmounts(r);
+		const vals = {
+			no: r.no, no_st: r.no_st, spk: r.spk, tgl_faktur: r.tgl_faktur, cabang: r.cabang,
+			nama: r.nama, no_rangka: r.no_rangka, tipe: r.tipe,
+			total_transfer: a.total, bank1: a.b1, bank2: a.b2, bank3: a.b3, kurang: a.kurang,
+			bank_tujuan: r.bank_tujuan, no_referensi: r.no_referensi
+		};
+		const tr = document.createElement('tr');
+		const isHit = kw && String(r.no_rangka || '').toLowerCase().indexOf(kw) >= 0;
+		if (isHit) { tr.classList.add('sum-hit'); hits++; }
+		SUM_FIELDS.forEach(f => {
+			const td = document.createElement('td');
+			const v = vals[f.key];
+			if (f.type === 'int') { td.textContent = v; td.classList.add('ctr'); }
+			else if (f.type === 'num') { td.textContent = Number(v) ? Number(v).toLocaleString('id-ID') : ''; td.classList.add('num'); }
+			else { td.textContent = v || ''; }
+			if (f.key === 'no_rangka') td.classList.add('sum-key');
+			if (f.bank) td.classList.add('sum-' + f.bank);
+			tr.appendChild(td);
+		});
+		tbody.appendChild(tr);
+	});
+	const info = document.getElementById('summarySearchInfo');
+	if (kw) info.textContent = hits ? hits + ' dari ' + srows.length + ' baris cocok' : 'Tidak ada No Rangka yang cocok';
+	else info.textContent = '';
+
+	// footer JUMLAH
+	const tfoot = document.querySelector('#summaryTable tfoot');
+	tfoot.innerHTML = '';
+	const tf = document.createElement('tr');
+	const tdLabel = document.createElement('td');
+	tdLabel.colSpan = 8;
+	tdLabel.innerHTML = '<strong>JUMLAH</strong>';
+	tdLabel.style.textAlign = 'right';
+	tf.appendChild(tdLabel);
+	const tot = { total_transfer: 0, bank1: 0, bank2: 0, bank3: 0, kurang: 0 };
+	srows.forEach(r => {
+		const a = rowBankAmounts(r);
+		tot.total_transfer += a.total; tot.bank1 += a.b1; tot.bank2 += a.b2; tot.bank3 += a.b3; tot.kurang += a.kurang;
+	});
+	['total_transfer','bank1','bank2','bank3','kurang'].forEach(k => {
+		const td = document.createElement('td');
+		td.textContent = tot[k] ? tot[k].toLocaleString('id-ID') : '';
+		td.classList.add('num');
+		td.classList.add('sum-' + (k === 'total_transfer' ? 'tot' : (k === 'kurang' ? 'short' : k.replace('bank', 'b'))));
+		tf.appendChild(td);
+	});
+	// Bank Tujuan & No Referensi tidak dijumlahkan -> sel kosong
+	['bank_tujuan','no_referensi'].forEach(() => {
+		const td = document.createElement('td');
+		td.classList.add('ctr');
+		tf.appendChild(td);
+	});
+	tfoot.appendChild(tf);
+}
+
+// ============ EDIT SEL ============
+const tbody = document.querySelector('#mainTable tbody');
+tbody.addEventListener('keydown', e => {
+	if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+});
+tbody.addEventListener('paste', e => {
+	const td = e.target.closest('td[contenteditable]');
+	if (!td) return;
+	e.preventDefault();
+	const t = (e.clipboardData || window.clipboardData).getData('text');
+	const matrix = parseClipboard(t);
+	// paste 1 sel biasa
+	if (matrix.length === 1 && matrix[0].length === 1) {
+		document.execCommand('insertText', false, t);
+		return;
+	}
+	// copy dari excel ada header-nya -> tambah baris baru otomatis
+	const hIdx = findHeaderIdx(matrix);
+	if (hIdx >= 0) { pasteByHeader(matrix, hIdx); return; }
+	// tanpa header -> isi posisional mulai dari sel yang diklik
+	pastePositional(+td.dataset.idx, FIELDS.findIndex(f => f.key === td.dataset.key), matrix);
+});
+tbody.addEventListener('blur', e => {
+	const td = e.target.closest('td[contenteditable]');
+	if (!td) return;
+	const idx = +td.dataset.idx;
+	const key = td.dataset.key;
+	const f = FIELDS.find(x => x.key === key);
+	if (!f || !state.rows[idx]) return;
+	let val = td.textContent.trim();
+	if (f.type === 'num' || f.type === 'int') {
+		const n = parseNumStr(val);
+		state.rows[idx][key] = n;
+		td.textContent = n ? n.toLocaleString('id-ID') : '';
+	} else {
+		state.rows[idx][key] = val;
+	}
+	if (key === 'no_st') {
+		// auto-update samsat
+		const sm = samsatFromNo(state.rows[idx].no_st);
+		if (sm) {
+			state.rows[idx].samsat = sm;
+			const smTd = td.parentElement.querySelector('td[data-key="samsat"]');
+			if (smTd) smTd.textContent = sm;
+		}
+	}
+	recalcTotals();
+	commitUndo();
+}, true);
+
+// ============ PASTE DARI EXCEL ============
+function parseClipboard(t){
+	// normalisasi line break, buang baris kosong di akhir
+	const txt = String(t).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+	const lines = txt.split('\n');
+	while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+	return lines.map(ln => ln.split('\t'));
+}
+function isHeaderRow(cells){
+	return cells.filter(c => HEADER_ALIAS[normHeader(c)] !== undefined).length >= 3;
+}
+function findHeaderIdx(matrix){
+	for (let i = 0; i < Math.min(matrix.length, 5); i++) {
+		if (isHeaderRow(matrix[i])) return i;
+	}
+	return -1;
+}
+function applyCell(rowObj, key, raw){
+	const f = FIELDS.find(x => x.key === key);
+	if (!f) return;
+	const v = String(raw).trim();
+	if (f.type === 'num' || f.type === 'int') rowObj[key] = toNum(v);
+	else if (key === 'bank_tujuan') rowObj[key] = canonicalBankRoute(v) || v;
+	else rowObj[key] = v;
+}
+// paste dengan header: tiap baris jadi baris baru, kolom dipetakan dari nama header
+function confirmBigPaste(matrix){
+	if (matrix.length > 2000) {
+		return confirm('Paste ' + matrix.length.toLocaleString('id-ID') + ' baris?\nProses bisa memakan waktu beberapa detik.');
+	}
+	return true;
+}
+function pasteByHeader(matrix, hIdx){
+	if (!confirmBigPaste(matrix)) return;
+	const colKeys = matrix[hIdx].map(c => HEADER_ALIAS[normHeader(c)] || null);
+	let added = 0;
+	for (let r = hIdx + 1; r < matrix.length; r++) {
+		const cells = matrix[r];
+		if (cells.every(c => String(c).trim() === '')) continue;
+		// skip baris footer/total/info dari excel
+		const first = String(cells[0] || '').trim().toLowerCase();
+		if (first.indexOf('jumlah') === 0 || first.indexOf('transfer bank') === 0 || first.indexOf('tgl') === 0) continue;
+		const row = newRowData();
+		colKeys.forEach((k, ci) => {
+			if (k && cells[ci] !== undefined) applyCell(row, k, cells[ci]);
+		});
+		row.no = state.rows.length + 1;
+		const sm = samsatFromNo(row.no_st);
+		if (sm) row.samsat = sm;
+		state.rows.push(row);
+		added++;
+	}
+	renumber();
+	resetFilter();
+	render();
+	commitUndo();
+	setStatus('Paste: ' + added + ' baris ditambahkan (kolom dari header Excel) — total ' + state.rows.length + ' baris');
+	setTimeout(() => setStatus(''), 5000);
+}
+// paste posisi: isi ke kanan & bawah mulai dari sel aktif, baris baru dibuat otomatis
+function pastePositional(startRow, startCol, matrix){
+	if (!confirmBigPaste(matrix)) return;
+	if (startRow < 0) startRow = 0;
+	if (startCol < 0) startCol = 0;
+	const need = startRow + matrix.length;
+	while (state.rows.length < need) state.rows.push(newRowData());
+	let maxCols = 0;
+	for (let r = 0; r < matrix.length; r++) {
+		const rowObj = state.rows[startRow + r];
+		const cols = matrix[r];
+		if (cols.length > maxCols) maxCols = cols.length;
+		let touchedNoSt = false;
+		for (let c = 0; c < cols.length; c++) {
+			const f = FIELDS[startCol + c];
+			if (!f) break;
+			applyCell(rowObj, f.key, cols[c]);
+			if (f.key === 'no_st') touchedNoSt = true;
+		}
+		if (touchedNoSt) {
+			const sm = samsatFromNo(rowObj.no_st);
+			if (sm) rowObj.samsat = sm;
+		}
+	}
+	renumber();
+	resetFilter();
+	render();
+	commitUndo();
+	setStatus('Paste: ' + matrix.length + ' baris x ' + maxCols + ' kolom — total ' + state.rows.length + ' baris');
+	setTimeout(() => setStatus(''), 5000);
+}
+// paste global: tanpa klik sel (misal tabel masih kosong), butuh header yang dikenal
+document.addEventListener('paste', e => {
+	if (e.target.closest && e.target.closest('td[contenteditable]')) return;
+	if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+	const t = (e.clipboardData || window.clipboardData).getData('text');
+	if (!t || (t.indexOf('\t') < 0 && t.indexOf('\n') < 0)) return;
+	e.preventDefault();
+	const matrix = parseClipboard(t);
+	const hIdx = findHeaderIdx(matrix);
+	if (hIdx >= 0) { pasteByHeader(matrix, hIdx); return; }
+	if (matrix.length > 1 || (matrix[0] && matrix[0].length > 1)) {
+		pastePositional(0, 0, matrix);
+	}
+});
+
+// ============ COPY SEMUA BARIS (untuk paste ke Excel) ============
+function tableToTSV(){
+	const lines = [FIELDS.map(f => f.label).join('\t')];
+	filteredRows().forEach(r => {
+		lines.push(FIELDS.map(f => {
+			const v = r[f.key];
+			if (f.type === 'num' || f.type === 'int') return (v === '' || v === null || v === undefined) ? '' : String(v);
+			return String(v === null || v === undefined ? '' : v).replace(/[\t\r\n]+/g, ' ');
+		}).join('\t'));
+	});
+	return lines.join('\r\n');
+}
+async function copyAllRows(){
+	if (!state.rows.length) { alert('Belum ada data untuk di-copy.'); return; }
+	const n = filteredRows().length;
+	const tsv = tableToTSV();
+	const done = () => {
+		setStatus((filterActive() ? n + ' dari ' + state.rows.length + ' baris' : 'Semua ' + state.rows.length + ' baris') + ' di-copy (siap paste ke Excel)');
+		setTimeout(() => setStatus(''), 4000);
+	};
+	try {
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			await navigator.clipboard.writeText(tsv);
+			done();
+			return;
+		}
+		throw new Error('Clipboard API tidak tersedia');
+	} catch (e) {
+		const ta = document.createElement('textarea');
+		ta.value = tsv;
+		ta.style.position = 'fixed';
+		ta.style.top = '-1000px';
+		document.body.appendChild(ta);
+		ta.select();
+		let ok = false;
+		try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+		document.body.removeChild(ta);
+		if (ok) done();
+		else alert('Gagal menyalin ke clipboard. Gunakan Ctrl+C setelah memblok baris di tabel.');
+	}
+}
+
+// ============ HEADER & PAYMENT INPUTS ============
+function bindInfoInput(id, setter){
+	document.getElementById(id).addEventListener('change', e => { setter(e.target.value); commitUndo(); });
+}
+bindInfoInput('tglOrderInp', v => state.info.tgl_order = v);
+bindInfoInput('statusInp', v => state.info.status = v);
+['b1','b2','b3'].forEach(bk => {
+	bindInfoInput(bk + 'BankInp', v => state.banks[bk].bank = v);
+	bindInfoInput(bk + 'RefInp', v => state.banks[bk].ref = v);
+	bindInfoInput(bk + 'TglInp', v => state.banks[bk].tgl = v);
+});
+
+// ============ TAMBAH BARIS ============
+function newRowData(){
+	return {
+		no: state.rows.length + 1, no_st: '', spk: '', tgl_faktur: '', cabang: '', nama: '',
+		no_rangka: '', tipe: '', notis: 0, bpkb_bri: 0, bpkb: 0, k_gesek: 0, proses: 0,
+		sput_samsat: 0, stck: 0, kasir: 0, sput_polda: 0, keterangan: '', samsat: '',
+		bank_tujuan: state.pay.bank || '', no_referensi: state.pay.ref || '',
+		tgl_transfer: state.pay.tgl || '', no_pol: ''
+	};
+}
+function addRow(){
+	state.rows.push(newRowData());
+	resetFilter();
+	render();
+	commitUndo();
+	const rows = document.querySelectorAll('#mainTable tbody tr');
+	if (rows.length) {
+		const firstTd = rows[rows.length - 1].querySelector('td[data-key="no_st"]');
+		if (firstTd) firstTd.focus();
+	}
+}
+function clearAllRows(){
+	if (!state.rows.length) { alert('Tabel sudah kosong.'); return; }
+	const n = state.rows.length;
+	if (!confirm('Hapus SEMUA ' + n + ' baris?\n\nInfo (Tgl Order / Status) dan 3 kotak bank TIDAK ikut dihapus.\nTindakan ini tidak bisa dibatalkan.' +
+		(filterActive() ? '\n\nCatatan: filter sedang aktif — SEMUA baris termasuk yang tersembunyi ikut dihapus.' : ''))) return;
+	state.rows = [];
+	resetFilter();
+	render();
+	commitUndo();
+	setStatus('Semua baris dihapus (' + n + ' baris)');
+	setTimeout(() => setStatus(''), 4000);
+}
+
+// ============ UPLOAD & PARSE ============
+function emptyBanks(){
+	return {
+		b1: { bank:'', ref:'', tgl:'' },
+		b2: { bank:'', ref:'', tgl:'' },
+		b3: { bank:'', ref:'', tgl:'' }
+	};
+}
+function readFileBuffer(file){
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = e => resolve(e.target.result);
+		reader.onerror = () => reject(reader.error || new Error('gagal membaca file'));
+		reader.readAsArrayBuffer(file);
+	});
+}
+// baca semua sheet pada satu workbook -> daftar tabel yang dikenali
+async function readWorkbookTables(file){
+	const buf = await readFileBuffer(file);
+	const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+	const tables = [];
+	wb.SheetNames.forEach(name => {
+		const ws = wb.Sheets[name];
+		if (!ws) return;
+		const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+		const data = parseSheetRows(rows);
+		if (data && data.rows.length) tables.push({ sheet: name, data: data });
+	});
+	return tables;
+}
+// upload 1 / banyak file sekaligus (semua sheet yang valid ikut digabung)
+async function handleFiles(fileList){
+	const files = Array.from(fileList || []);
+	if (!files.length) return;
+	const existing = state.rows.length;
+	const append = existing > 0
+		? confirm('Tabel sudah berisi ' + existing + ' baris.\n\nOK = TAMBAH (gabung) data dari file ke tabel\nCancel = GANTI semua data dengan file yang di-upload')
+		: false;
+	setStatus('Membaca ' + files.length + ' file...');
+	const parts = [];
+	const skipped = [];
+	const errors = [];
+	for (let i = 0; i < files.length; i++) {
+		const file = files[i];
+		try {
+			setStatus('Membaca file ' + (i + 1) + '/' + files.length + ': ' + file.name);
+			const tables = await readWorkbookTables(file);
+			if (!tables.length) skipped.push(file.name);
+			tables.forEach(t => parts.push({ file: file.name, sheet: t.sheet, data: t.data }));
+		} catch (err) {
+			errors.push(file.name + ': ' + err.message);
+		}
+	}
+	if (!parts.length) {
+		setStatus('');
+		alert('Tidak ada data yang bisa dibaca.\n\n' +
+			(errors.length ? 'Error:\n' + errors.join('\n') + '\n\n' : '') +
+			(skipped.length ? 'File tanpa header "No Surat Tugas":\n' + skipped.join('\n') + '\n\n' : '') +
+			'Pastikan file sesuai template input_transfer_wuling.xlsx.');
+		return;
+	}
+	const added = applyParsedParts(parts, append ? 'append' : 'replace');
+	const fileCount = new Set(parts.map(p => p.file)).size;
+	setStatus('Berhasil load ' + fileCount + ' file / ' + parts.length + ' tabel: ' +
+		added + ' baris ' + (append ? 'ditambahkan' : 'dimuat') +
+		(skipped.length ? ' (' + skipped.length + ' file dilewati)' : ''));
+	setTimeout(() => setStatus(''), 6000);
+}
+// gabungkan beberapa tabel hasil parse ke state
+function applyParsedParts(parts, mode){
+	if (mode === 'replace') {
+		state.rows = [];
+		state.info = { tgl_order:'', status:'' };
+		state.pay = { bank:'', ref:'', tgl:'', total:0 };
+		state.banks = emptyBanks();
+		state.currentTrxId = null;
+	}
+	let added = 0;
+	parts.forEach((part, pi) => {
+		const d = part.data;
+		// saat mode ganti: info/bank diambil dari tabel pertama saja (hindari campur antar file)
+		const takeHeader = (mode === 'append') || pi === 0;
+		if (takeHeader) {
+			// info / footer / bank: hanya isi yang masih kosong
+			if (!state.info.tgl_order && d.info.tgl_order) state.info.tgl_order = d.info.tgl_order;
+			if (!state.info.status && d.info.status) state.info.status = d.info.status;
+			if (!state.pay.bank && d.pay.bank) state.pay.bank = d.pay.bank;
+			if (!state.pay.ref && d.pay.ref) state.pay.ref = d.pay.ref;
+			if (!state.pay.tgl && d.pay.tgl) state.pay.tgl = d.pay.tgl;
+			if (!state.pay.total && d.pay.total) state.pay.total = d.pay.total;
+			['b1','b2','b3'].forEach(bk => {
+				if (!state.banks[bk].bank && d.banks[bk].bank) state.banks[bk].bank = d.banks[bk].bank;
+				if (!state.banks[bk].ref && d.banks[bk].ref) state.banks[bk].ref = d.banks[bk].ref;
+				if (!state.banks[bk].tgl && d.banks[bk].tgl) state.banks[bk].tgl = d.banks[bk].tgl;
+			});
+		}
+		d.rows.forEach(r => { state.rows.push(r); added++; });
+	});
+	// pre-fill kolom bank/referensi/tgl transfer per baris dari footer
+	if (state.pay.bank || state.pay.ref || state.pay.tgl) {
+		state.rows.forEach(r => {
+			if (!r.bank_tujuan) r.bank_tujuan = state.pay.bank;
+			if (!r.no_referensi) r.no_referensi = state.pay.ref;
+			if (!r.tgl_transfer) r.tgl_transfer = state.pay.tgl;
+		});
+	}
+	renumber();
+	resetFilter();
+	render();
+	commitUndo();
+	return added;
+}
+
+// parse 1 tabel (array of rows) -> { info, pay, banks, rows } atau null
+function parseSheetRows(rows){
+	// cari baris header (yang mengandung "No Surat Tugas")
+	let hIdx = -1;
+	for (let i = 0; i < Math.min(rows.length, 10); i++) {
+		const r = rows[i] || [];
+		if (r.some(c => normHeader(c) === 'no surat tugas')) { hIdx = i; break; }
+	}
+	if (hIdx < 0) return null;
+
+	const out = {
+		info: { tgl_order:'', status:'' },
+		pay: { bank:'', ref:'', tgl:'', total:0 },
+		banks: emptyBanks(),
+		rows: []
+	};
+
+	// info header (baris pertama sebelum header tabel)
+	const infoRow = rows[0] || [];
+	for (let c = 0; c < infoRow.length; c++) {
+		const raw = infoRow[c];
+		if (raw === null || raw === undefined) continue;
+		const s = String(raw).trim();
+		if (!s) continue;
+		const ls = s.toLowerCase();
+		if (ls.indexOf('tgl') === 0) {
+			for (let c2 = c + 1; c2 < infoRow.length; c2++) {
+				const v = infoRow[c2];
+				if (v !== null && v !== undefined) {
+					const sv = fmtVal(v);
+					if (sv && sv !== ':') { out.info.tgl_order = sv; break; }
+				}
+			}
+		} else if (ls.indexOf('proses') >= 0 && !s.endsWith(':')) {
+			out.info.status = s;
+		}
+	}
+
+	// map kolom header
+	const colMap = {};
+	(rows[hIdx] || []).forEach((c, ci) => {
+		const k = HEADER_ALIAS[normHeader(c)];
+		if (k && colMap[k] === undefined) colMap[k] = ci;
+	});
+
+	// baris data & footer
+	const dataKeys = ['no_st', 'spk', 'nama', 'no_rangka'];
+	for (let r = hIdx + 1; r < rows.length; r++) {
+		const cols = rows[r] || [];
+		const get = k => { const i = colMap[k]; return (i !== undefined && i < cols.length) ? cols[i] : null; };
+		const isData = dataKeys.some(k => { const v = get(k); return v !== null && v !== undefined && String(v).trim() !== ''; });
+		if (isData) {
+			const row = {};
+			FIELDS.forEach(f => {
+				row[f.key] = (f.type === 'num') ? toNum(get(f.key)) : fmtVal(get(f.key));
+			});
+			row.bank_tujuan = canonicalBankRoute(row.bank_tujuan) || row.bank_tujuan;
+			if (!row.no) row.no = out.rows.length + 1;
+			if (!row.samsat) row.samsat = samsatFromNo(row.no_st);
+			out.rows.push(row);
+		} else {
+			// cek baris transfer bank (TRANSFER BANK 1/2/3) hasil export aplikasi ini
+			let bankLabel = '';
+			for (let c = 0; c < cols.length; c++) {
+				const sv = fmtVal(cols[c]);
+				if (sv && sv.toLowerCase().indexOf('transfer bank') === 0) { bankLabel = sv; break; }
+			}
+			if (bankLabel) {
+				const ls = bankLabel.toLowerCase();
+				const bk = ls.indexOf('bank 1') >= 0 ? 'b1' : (ls.indexOf('bank 2') >= 0 ? 'b2' : (ls.indexOf('bank 3') >= 0 ? 'b3' : null));
+				if (bk) {
+					const bankI = colMap.bank_tujuan !== undefined ? colMap.bank_tujuan : 19;
+					const refI = colMap.no_referensi !== undefined ? colMap.no_referensi : 20;
+					const tglI = colMap.tgl_transfer !== undefined ? colMap.tgl_transfer : 21;
+					const b = fmtVal(cols.length > bankI ? cols[bankI] : null);
+					const rf = fmtVal(cols.length > refI ? cols[refI] : null);
+					const tg = fmtVal(cols.length > tglI ? cols[tglI] : null);
+					if (b) out.banks[bk].bank = b;
+					if (rf) out.banks[bk].ref = rf;
+					if (tg) out.banks[bk].tgl = tg;
+				}
+			} else {
+				// kemungkinan footer pembayaran
+				let bank, ref, tgl;
+				if (colMap.bank_tujuan !== undefined) {
+					bank = get('bank_tujuan'); ref = get('no_referensi'); tgl = get('tgl_transfer');
+				} else {
+					bank = cols.length > 16 ? cols[16] : null;
+					ref = cols.length > 17 ? cols[17] : null;
+					tgl = cols.length > 18 ? cols[18] : null;
+				}
+				const stckI = colMap.stck !== undefined ? colMap.stck : 14;
+				const kasirI = colMap.kasir !== undefined ? colMap.kasir : 15;
+				const tot = toNum(cols[stckI]) || toNum(cols[kasirI]);
+				bank = fmtVal(bank); ref = fmtVal(ref); tgl = fmtVal(tgl);
+				if (bank || ref || tgl || tot) {
+					if (bank) out.pay.bank = bank;
+					if (ref) out.pay.ref = ref;
+					if (tgl) out.pay.tgl = tgl;
+					if (tot) out.pay.total = tot;
+				}
+			}
+		}
+	}
+
+	// kalau file tidak punya baris transfer bank terpisah, isi 3 bank dari footer lama
+	const hasBankRows = ['b1','b2','b3'].some(bk => out.banks[bk].bank || out.banks[bk].ref || out.banks[bk].tgl);
+	if (!hasBankRows && (out.pay.bank || out.pay.ref || out.pay.tgl)) {
+		['b1','b2','b3'].forEach(bk => {
+			out.banks[bk].bank = out.pay.bank;
+			out.banks[bk].ref = out.pay.ref;
+			out.banks[bk].tgl = out.pay.tgl;
+		});
+	}
+
+	// pre-fill kolom bank/referensi/tgl transfer per baris dari footer
+	if (out.pay.bank || out.pay.ref || out.pay.tgl) {
+		out.rows.forEach(r => {
+			if (!r.bank_tujuan) r.bank_tujuan = out.pay.bank;
+			if (!r.no_referensi) r.no_referensi = out.pay.ref;
+			if (!r.tgl_transfer) r.tgl_transfer = out.pay.tgl;
+		});
+	}
+	return out;
+}
+
+// ============ EXPORT EXCEL ============
+function exportExcel(){
+	const rows = filteredRows();
+	if (rows.length === 0) { alert('Belum ada data untuk di-download'); return; }
+	if (filterActive() && rows.length !== state.rows.length && !confirm('Filter aktif: hanya ' + rows.length + ' dari ' + state.rows.length + ' baris yang akan diexport.\n\nLanjut?')) return;
+	const aoa = [];
+	aoa.push(['Tgl. Order', null, null, ':', state.info.tgl_order || '', null, state.info.status || '']);
+	aoa.push(FIELDS.map(f => f.label));
+	rows.forEach((r, i) => {
+		aoa.push(FIELDS.map(f => {
+			if (f.type === 'num' || f.type === 'int') return Number(r[f.key]) || 0;
+			return r[f.key] || '';
+		}));
+	});
+	aoa.push([]);
+	const nCols = FIELDS.length;
+	const stckI = 14, kasirI = 15;
+	const bankI = FIELDS.findIndex(f => f.key === 'bank_tujuan');
+	const refI = FIELDS.findIndex(f => f.key === 'no_referensi');
+	const tglI = FIELDS.findIndex(f => f.key === 'tgl_transfer');
+
+	let grand = 0;
+	rows.forEach(r => { grand += rowTransfer(r); });
+
+	const foot1 = new Array(nCols).fill(null);
+	foot1[stckI] = grand;
+	foot1[kasirI] = grand;
+	aoa.push(foot1);
+
+	const foot2 = new Array(nCols).fill(null);
+	if (bankI >= 0) foot2[bankI] = state.pay.bank || '';
+	if (refI >= 0) foot2[refI] = state.pay.ref || '';
+	if (tglI >= 0) foot2[tglI] = state.pay.tgl || '';
+	aoa.push(foot2);
+
+	// baris transfer per bank (Bank 1 / 2 / 3)
+	const notisI = FIELDS.findIndex(f => f.key === 'notis');
+	const briI = FIELDS.findIndex(f => f.key === 'bpkb_bri');
+	const prosesI = FIELDS.findIndex(f => f.key === 'proses');
+	const bankRows = [
+		{ label: 'TRANSFER BANK 1', totalI: notisI,  bk: 'b1' },
+		{ label: 'TRANSFER BANK 2', totalI: briI,    bk: 'b2' },
+		{ label: 'TRANSFER BANK 3', totalI: prosesI, bk: 'b3' }
+	];
+	bankRows.forEach(br => {
+		const row = new Array(nCols).fill(null);
+		row[0] = br.label;
+		if (br.totalI >= 0) row[br.totalI] = bankTotal(br.bk);
+		if (bankI >= 0) row[bankI] = state.banks[br.bk].bank || '';
+		if (refI >= 0) row[refI] = state.banks[br.bk].ref || '';
+		if (tglI >= 0) row[tglI] = state.banks[br.bk].tgl || '';
+		aoa.push(row);
+	});
+
+	const ws = XLSX.utils.aoa_to_sheet(aoa);
+	ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }];
+	ws['!cols'] = FIELDS.map(f => ({ wch: f.key === 'tipe' ? 40 : (f.label.length > 10 ? 14 : 10) }));
+	const wb = XLSX.utils.book_new();
+	XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+	// sheet 2: rekap yang hrs ditransfer & pembagian bank
+	const sumAoa = [];
+	sumAoa.push(SUM_FIELDS.map(f => f.label));
+	rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		sumAoa.push([ r.no, r.no_st, r.spk, r.tgl_faktur, r.cabang, r.nama, r.no_rangka, r.tipe,
+			a.total, a.b1, a.b2, a.b3, a.kurang, r.bank_tujuan || '', r.no_referensi || '' ]);
+	});
+	const sTot = { total: 0, b1: 0, b2: 0, b3: 0, kurang: 0 };
+	rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		sTot.total += a.total; sTot.b1 += a.b1; sTot.b2 += a.b2; sTot.b3 += a.b3; sTot.kurang += a.kurang;
+	});
+	sumAoa.push(['JUMLAH', null, null, null, null, null, null, null, sTot.total, sTot.b1, sTot.b2, sTot.b3, sTot.kurang, null, null]);
+	const ws2 = XLSX.utils.aoa_to_sheet(sumAoa);
+	ws2['!cols'] = [
+		{ wch: 4 }, { wch: 22 }, { wch: 14 }, { wch: 11 }, { wch: 12 }, { wch: 20 },
+		{ wch: 18 }, { wch: 36 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
+		{ wch: 18 }, { wch: 20 }
+	];
+	XLSX.utils.book_append_sheet(wb, ws2, 'Rekap Transfer');
+
+	XLSX.writeFile(wb, 'input_transfer_wuling.xlsx');
+}
+
+// ============ EXPORT REKAP EXCEL ============
+function exportRekapExcel(){
+	const rows = filteredRows();
+	if (rows.length === 0) { alert('Belum ada data untuk di-download'); return; }
+	if (filterActive() && rows.length !== state.rows.length && !confirm('Filter aktif: hanya ' + rows.length + ' dari ' + state.rows.length + ' baris yang akan diexport.\n\nLanjut?')) return;
+	const aoa = [];
+	aoa.push(['REKAP YANG HARUS DITRANSFER & PEMBAGIAN BANK']);
+	aoa.push(SUM_FIELDS.map(f => f.label));
+	rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		aoa.push([ r.no, r.no_st, r.spk, r.tgl_faktur, r.cabang, r.nama, r.no_rangka, r.tipe,
+			a.total, a.b1, a.b2, a.b3, a.kurang, r.bank_tujuan || '', r.no_referensi || '' ]);
+	});
+	const sTot = { total: 0, b1: 0, b2: 0, b3: 0, kurang: 0 };
+	rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		sTot.total += a.total; sTot.b1 += a.b1; sTot.b2 += a.b2; sTot.b3 += a.b3; sTot.kurang += a.kurang;
+	});
+	aoa.push(['JUMLAH', null, null, null, null, null, null, null, sTot.total, sTot.b1, sTot.b2, sTot.b3, sTot.kurang, null, null]);
+	aoa.push([]);
+	// detail transfer per bank (label panjang akan overflow ke sel kosong sebelahnya)
+	const bankFoot = [
+		{ bk:'b1', label:'TRANSFER BANK 1', ci: 9 },
+		{ bk:'b2', label:'TRANSFER BANK 2', ci: 10 },
+		{ bk:'b3', label:'TRANSFER BANK 3', ci: 11 }
+	];
+	bankFoot.forEach(bf => {
+		const info = state.banks[bf.bk];
+		const row = new Array(SUM_FIELDS.length).fill(null);
+		row[0] = bf.label +
+			'  |  Bank Tujuan: ' + (info.bank || '-') +
+			'  |  No Referensi: ' + (info.ref || '-') +
+			'  |  Tgl Transfer: ' + (info.tgl || '-');
+		row[bf.ci] = bankTotal(bf.bk);
+		aoa.push(row);
+	});
+
+	const ws = XLSX.utils.aoa_to_sheet(aoa);
+	ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: SUM_FIELDS.length - 1 } }];
+	ws['!cols'] = [
+		{ wch: 4 }, { wch: 22 }, { wch: 14 }, { wch: 11 }, { wch: 12 }, { wch: 20 },
+		{ wch: 18 }, { wch: 36 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
+		{ wch: 18 }, { wch: 20 }
+	];
+	const wb = XLSX.utils.book_new();
+	XLSX.utils.book_append_sheet(wb, ws, 'Rekap Transfer');
+	XLSX.writeFile(wb, 'rekap_transfer_wuling.xlsx');
+}
+
+// ============ REKAP PER NO REFERENSI (TAB BARU) & PRINT DETAIL ============
+function escHtml(v){
+	return String(v === null || v === undefined ? '' : v)
+		.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function numId(n){ return Number(n) ? Number(n).toLocaleString('id-ID') : ''; }
+function rpId(n){ return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID'); }
+
+function recapDocHead(){
+	return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+		'<style>' +
+		'*{box-sizing:border-box}' +
+		'body{font-family:Arial,Helvetica,sans-serif;margin:14px;color:#000;background:#fff}' +
+		'h1{font-size:18px;margin:0 0 4px}' +
+		'.sub{font-size:11px;color:#333;margin-bottom:6px}' +
+		'.action{margin:0 0 10px}' +
+		'.action button{padding:7px 14px;background:#2196F3;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-right:6px}' +
+		'.action button.gray{background:#607D8B}' +
+		'table{border-collapse:collapse;width:100%;table-layout:fixed}' +
+		'th,td{border:1px solid #000;font-size:9.5px;padding:2px 3px;overflow-wrap:break-word;vertical-align:top}' +
+		'th{background:#eee;text-align:center}' +
+		'td.num{text-align:right;white-space:nowrap}td.ctr{text-align:center}' +
+		'td.tot{background:#f2f2f2;font-weight:bold}td.b1{background:#E8F5E9}td.b2{background:#E3F2FD}td.b3{background:#FFF3E0}' +
+		'td.short{background:#FFCDD2;font-weight:bold}' +
+		'tr.grand td{font-weight:bold;background:#e0e0e0}' +
+		'.bankbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px;font-size:10.5px}' +
+		'.bankbar>div{border:1px solid #999;border-radius:4px;padding:5px 7px;flex:1;min-width:200px}' +
+		'@page{size:A4 landscape;margin:8mm}' +
+		'@media print{.action{display:none}body{margin:0}}' +
+		'</style></head><body>';
+}
+function recapInfoBarHtml(){
+	const info = [];
+	if (state.info.tgl_order) info.push('<b>Tgl. Order:</b> ' + escHtml(state.info.tgl_order));
+	if (state.info.status) info.push('<b>Status:</b> ' + escHtml(state.info.status));
+	const n = filteredRows().length;
+	info.push('<b>Jumlah baris:</b> ' + n + (filterActive() ? ' (difilter dari ' + state.rows.length + ')' : ''));
+	return '<div class="sub">' + info.join(' &nbsp;|&nbsp; ') + '</div>';
+}
+function recapFilterNoteHtml(){
+	if (!filterActive()) return '';
+	return '<div class="sub"><b>Filter aktif:</b> ' + escHtml(rowFilter.col) + ' = &quot;' + escHtml(rowFilter.q) + '&quot;</div>';
+}
+function recapBanksHtml(){
+	const rows = filteredRows();
+	let kurang = 0;
+	rows.forEach(r => { kurang += rowBankAmounts(r).kurang; });
+	const boxes = [
+		{ t: 'TRANSFER BANK 1', bk: 'b1', total: bankTotal('b1') },
+		{ t: 'TRANSFER BANK 2', bk: 'b2', total: bankTotal('b2') },
+		{ t: 'TRANSFER BANK 3', bk: 'b3', total: bankTotal('b3') }
+	];
+	return '<div class="bankbar">' + boxes.map(b => {
+		const bi = state.banks[b.bk] || {};
+		return '<div><b>' + b.t + ':</b> ' + rpId(b.total) +
+			'<br>Bank: ' + escHtml(bi.bank || '-') +
+			' | No Ref: ' + escHtml(bi.ref || '-') +
+			' | Tgl: ' + escHtml(bi.tgl || '-') + '</div>';
+	}).join('') + '<div><b>Kurang Transfer:</b> ' + rpId(kurang) + '</div></div>';
+}
+function openRecapDoc(title, bodyHtml, autoPrint){
+	const auto = autoPrint
+		? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script>'
+		: '';
+	const html = recapDocHead() + bodyHtml + auto + '</body></html>';
+	const w = window.open('', '_blank');
+	if (!w) { alert('Tab baru diblokir browser. Izinkan pop-up untuk halaman ini lalu coba lagi.'); return null; }
+	try {
+		w.document.open();
+		w.document.write(html);
+		w.document.close();
+	} catch (e) {
+		alert('Gagal membuka tab rekap: ' + e.message);
+	}
+	return w;
+}
+
+// tombol: rekap gabungan per No Referensi (banyak baris dengan referensi sama dijumlah jadi 1)
+function openRekapPerRef(){
+	const rows = filteredRows();
+	if (!rows.length) { alert('Belum ada data untuk direkap.'); return; }
+	const groups = [];
+	const map = {};
+	rows.forEach(r => {
+		const ref = String(r.no_referensi || '').trim();
+		const key = ref ? ref.toLowerCase() : '__none__';
+		let g = map[key];
+		if (!g) {
+			g = { ref: ref, banks: [], sts: [], rangkas: [], namas: [], count: 0, total: 0, b1: 0, b2: 0, b3: 0, kurang: 0 };
+			map[key] = g;
+			groups.push(g);
+		}
+		const a = rowBankAmounts(r);
+		g.count++;
+		g.total += a.total; g.b1 += a.b1; g.b2 += a.b2; g.b3 += a.b3; g.kurang += a.kurang;
+		if (r.bank_tujuan && g.banks.indexOf(r.bank_tujuan) < 0) g.banks.push(r.bank_tujuan);
+		if (r.no_st && g.sts.indexOf(r.no_st) < 0) g.sts.push(r.no_st);
+		if (r.no_rangka && g.rangkas.indexOf(r.no_rangka) < 0) g.rangkas.push(r.no_rangka);
+		if (r.nama && g.namas.indexOf(r.nama) < 0) g.namas.push(r.nama);
+	});
+	const tot = { count: 0, total: 0, b1: 0, b2: 0, b3: 0, kurang: 0 };
+	groups.forEach(g => {
+		tot.count += g.count; tot.total += g.total; tot.b1 += g.b1;
+		tot.b2 += g.b2; tot.b3 += g.b3; tot.kurang += g.kurang;
+	});
+	let body = '<h1>REKAP GABUNGAN PER NO REFERENSI</h1>';
+	body += recapInfoBarHtml();
+	body += recapFilterNoteHtml();
+	body += recapBanksHtml();
+	body += '<div class="action"><button onclick="window.print()">&#128424; Print Rekap</button><button class="gray" onclick="window.close()">Tutup</button></div>';
+	body += '<table><thead><tr>' +
+		'<th style="width:2.5%">No</th>' +
+		'<th style="width:13%">No Referensi</th>' +
+		'<th style="width:9%">Bank Tujuan</th>' +
+		'<th style="width:4%">Jml Baris</th>' +
+		'<th style="width:14%">No Surat Tugas</th>' +
+		'<th style="width:11%">No Rangka</th>' +
+		'<th style="width:10%">Nama</th>' +
+		'<th style="width:9%">Total yang hrs ditransfer</th>' +
+		'<th style="width:6.875%">TRANSFER BANK 1</th>' +
+		'<th style="width:6.875%">TRANSFER BANK 2</th>' +
+		'<th style="width:6.875%">TRANSFER BANK 3</th>' +
+		'<th style="width:6.875%">Kurang Transfer</th>' +
+		'</tr></thead><tbody>';
+	groups.forEach((g, i) => {
+		body += '<tr>' +
+			'<td class="ctr">' + (i + 1) + '</td>' +
+			'<td>' + (g.ref ? escHtml(g.ref) : '<i>(tanpa No Referensi)</i>') + '</td>' +
+			'<td>' + escHtml(g.banks.join(', ') || '(otomatis)') + '</td>' +
+			'<td class="ctr">' + g.count + '</td>' +
+			'<td>' + escHtml(g.sts.join(', ')) + '</td>' +
+			'<td>' + escHtml(g.rangkas.join(', ')) + '</td>' +
+			'<td>' + escHtml(g.namas.join(', ')) + '</td>' +
+			'<td class="num tot">' + numId(g.total) + '</td>' +
+			'<td class="num b1">' + numId(g.b1) + '</td>' +
+			'<td class="num b2">' + numId(g.b2) + '</td>' +
+			'<td class="num b3">' + numId(g.b3) + '</td>' +
+			'<td class="num short">' + numId(g.kurang) + '</td>' +
+		'</tr>';
+	});
+	body += '</tbody><tfoot><tr class="grand">' +
+		'<td colspan="3" style="text-align:right">JUMLAH</td>' +
+		'<td class="ctr">' + tot.count + '</td>' +
+		'<td colspan="3">' + groups.length + ' referensi</td>' +
+		'<td class="num">' + numId(tot.total) + '</td>' +
+		'<td class="num">' + numId(tot.b1) + '</td>' +
+		'<td class="num">' + numId(tot.b2) + '</td>' +
+		'<td class="num">' + numId(tot.b3) + '</td>' +
+		'<td class="num">' + numId(tot.kurang) + '</td>' +
+	'</tr></tfoot></table>';
+	openRecapDoc('Rekap per No Referensi', body, false);
+}
+
+// tombol: print rekap detail (semua kolom per baris)
+function printRekapDetail(){
+	const rows = filteredRows();
+	if (!rows.length) { alert('Belum ada data'); return; }
+	if (filterActive() && rows.length !== state.rows.length &&
+		!confirm('Filter aktif: rekap detail hanya berisi ' + rows.length + ' dari ' + state.rows.length + ' baris.\n\nLanjut?')) return;
+	const heads = ['No', 'No Surat Tugas', 'SPK', 'Tgl Faktur', 'Cabang', 'Nama', 'No Rangka',
+		'Tipe', 'Total yang hrs ditransfer', 'TRANSFER BANK 1', 'TRANSFER BANK 2',
+		'TRANSFER BANK 3', 'Kurang Transfer', 'Bank Tujuan', 'No Referensi'];
+	const widths = [3, 9, 7, 5, 5, 8, 9, 9, 9, 7, 7, 7, 7, 9, 9];
+	let body = '<h1>REKAP DETAIL TRANSFER WULING</h1>';
+	body += recapInfoBarHtml();
+	body += recapFilterNoteHtml();
+	body += recapBanksHtml();
+	body += '<div class="action"><button onclick="window.print()">&#128424; Print</button><button class="gray" onclick="window.close()">Tutup</button></div>';
+	body += '<table><thead><tr>' + heads.map((h, i) =>
+		'<th style="width:' + widths[i] + '%">' + escHtml(h) + '</th>').join('') + '</tr></thead><tbody>';
+	const tot = { total: 0, b1: 0, b2: 0, b3: 0, kurang: 0 };
+	rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		tot.total += a.total; tot.b1 += a.b1; tot.b2 += a.b2; tot.b3 += a.b3; tot.kurang += a.kurang;
+		body += '<tr>' +
+			'<td class="ctr">' + escHtml(r.no) + '</td>' +
+			'<td>' + escHtml(r.no_st) + '</td>' +
+			'<td>' + escHtml(r.spk) + '</td>' +
+			'<td>' + escHtml(r.tgl_faktur) + '</td>' +
+			'<td>' + escHtml(r.cabang) + '</td>' +
+			'<td>' + escHtml(r.nama) + '</td>' +
+			'<td>' + escHtml(r.no_rangka) + '</td>' +
+			'<td>' + escHtml(r.tipe) + '</td>' +
+			'<td class="num tot">' + numId(a.total) + '</td>' +
+			'<td class="num b1">' + numId(a.b1) + '</td>' +
+			'<td class="num b2">' + numId(a.b2) + '</td>' +
+			'<td class="num b3">' + numId(a.b3) + '</td>' +
+			'<td class="num short">' + numId(a.kurang) + '</td>' +
+			'<td>' + escHtml(r.bank_tujuan) + '</td>' +
+			'<td>' + escHtml(r.no_referensi) + '</td>' +
+		'</tr>';
+	});
+	body += '</tbody><tfoot><tr class="grand">' +
+		'<td colspan="8" style="text-align:right">JUMLAH</td>' +
+		'<td class="num">' + numId(tot.total) + '</td>' +
+		'<td class="num">' + numId(tot.b1) + '</td>' +
+		'<td class="num">' + numId(tot.b2) + '</td>' +
+		'<td class="num">' + numId(tot.b3) + '</td>' +
+		'<td class="num">' + numId(tot.kurang) + '</td>' +
+		'<td></td><td></td>' +
+	'</tr></tfoot></table>';
+	openRecapDoc('Rekap Detail Transfer Wuling', body, true);
+}
+
+// ============ PDF LANDSCAPE ============
+function exportPDF(){
+	if (state.rows.length === 0) { alert('Belum ada data'); return; }
+	if (filterActive() && filteredRows().length !== state.rows.length && !confirm('Filter aktif: PDF hanya berisi ' + filteredRows().length + ' dari ' + state.rows.length + ' baris.\n\nLanjut?')) return;
+	setStatus('Sedang generate PDF...');
+	document.body.classList.add('generating');
+	const view = document.getElementById('view');
+	html2pdf().from(view).set({
+		margin: [3, 3, 3, 3],
+		filename: 'input_transfer_wuling.pdf',
+		html2canvas: { scale: 2, useCORS: true },
+		jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+	}).save().then(() => {
+		document.body.classList.remove('generating');
+		setStatus('');
+	}).catch(() => {
+		document.body.classList.remove('generating');
+		setStatus('Gagal generate PDF, coba tombol Print');
+	});
+}
+
+// ============ RIWAYAT TRANSAKSI (localStorage) ============
+const HISTORY_KEY = 'input_transfer_wuling_history_v1';
+
+function loadHistory(){
+	try { const raw = localStorage.getItem(HISTORY_KEY); return raw ? JSON.parse(raw) : []; }
+	catch (e) { return []; }
+}
+function saveHistoryList(list){
+	try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); return true; }
+	catch (e) { alert('Gagal menyimpan riwayat (storage browser penuh?): ' + e.message); return false; }
+}
+function refreshHistoryCount(){
+	const el = document.getElementById('historyCount');
+	if (el) el.textContent = loadHistory().length;
+}
+function autoTitle(){
+	const parts = [];
+	if (state.info.tgl_order) parts.push(state.info.tgl_order);
+	if (state.info.status) parts.push(state.info.status);
+	return parts.length ? parts.join(' - ') : 'Transaksi ' + new Date().toLocaleDateString('id-ID');
+}
+function currentSnapshot(title){
+	let t1 = 0, t2 = 0, t3 = 0;
+	state.rows.forEach(r => {
+		const a = rowBankAmounts(r);
+		t1 += a.b1; t2 += a.b2; t3 += a.b3;
+	});
+	return {
+		id: 'trx' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+		title: title,
+		savedAt: new Date().toISOString(),
+		info: JSON.parse(JSON.stringify(state.info)),
+		pay: JSON.parse(JSON.stringify(state.pay)),
+		banks: JSON.parse(JSON.stringify(state.banks)),
+		rows: JSON.parse(JSON.stringify(state.rows)),
+		rowCount: state.rows.length,
+		total: t1 + t2 + t3
+	};
+}
+function saveCurrentToHistory(){
+	if (!state.rows.length) { alert('Belum ada data untuk disimpan ke riwayat.'); return; }
+	const list = loadHistory();
+	// transaksi hasil "Buka" -> tawarkan update
+	if (state.currentTrxId) {
+		const idx = list.findIndex(x => x.id === state.currentTrxId);
+		if (idx >= 0) {
+			const ok = confirm('Update transaksi "' + list[idx].title + '" dengan data saat ini?\n\nOK = update transaksi ini\nCancel = simpan sebagai transaksi baru');
+			if (ok) {
+				const rec = currentSnapshot(list[idx].title);
+				rec.id = list[idx].id;
+				rec.savedAt = list[idx].savedAt;
+				rec.updatedAt = new Date().toISOString();
+				list[idx] = rec;
+				if (saveHistoryList(list)) {
+					refreshHistoryCount();
+					if (document.getElementById('historyModal').style.display !== 'none') renderHistory();
+					setStatus('Riwayat di-update: ' + rec.title);
+					setTimeout(() => setStatus(''), 3000);
+				}
+				return;
+			}
+		}
+	}
+	const def = autoTitle();
+	const input = prompt('Judul transaksi:', def);
+	if (input === null) return;
+	const title = input.trim() || def;
+	const rec = currentSnapshot(title);
+	list.unshift(rec);
+	if (saveHistoryList(list)) {
+		state.currentTrxId = rec.id;
+		refreshHistoryCount();
+		if (document.getElementById('historyModal').style.display !== 'none') renderHistory();
+		setStatus('Tersimpan ke riwayat: ' + title);
+		setTimeout(() => setStatus(''), 3000);
+	}
+}
+function applyHistoryRecord(rec){
+	state.info = Object.assign({ tgl_order:'', status:'' }, JSON.parse(JSON.stringify(rec.info || {})));
+	state.pay = Object.assign({ bank:'', ref:'', tgl:'', total:0 }, JSON.parse(JSON.stringify(rec.pay || {})));
+	state.banks = JSON.parse(JSON.stringify(rec.banks || {}));
+	['b1','b2','b3'].forEach(bk => {
+		state.banks[bk] = Object.assign({ bank:'', ref:'', tgl:'' }, state.banks[bk] || {});
+	});
+	state.rows = JSON.parse(JSON.stringify(rec.rows || []));
+	resetFilter();
+	render();
+}
+function openHistoryRecord(id){
+	const rec = loadHistory().find(x => x.id === id);
+	if (!rec) return;
+	if (state.rows.length && !confirm('Buka transaksi "' + rec.title + '"?\nData yang ada di tabel sekarang akan diganti.')) return;
+	applyHistoryRecord(rec);
+	state.currentTrxId = rec.id;
+	closeHistoryModal();
+	commitUndo();
+	setStatus('Transaksi dibuka: ' + rec.title);
+	setTimeout(() => setStatus(''), 3000);
+}
+function duplicateHistoryRecord(id){
+	const rec = loadHistory().find(x => x.id === id);
+	if (!rec) return;
+	if (state.rows.length && !confirm('Duplikat transaksi "' + rec.title + '" ke tabel?\nData yang ada di tabel sekarang akan diganti.')) return;
+	applyHistoryRecord(rec);
+	state.currentTrxId = null;
+	closeHistoryModal();
+	commitUndo();
+	setStatus('Transaksi diduplikat ke tabel (belum tersimpan — klik Simpan ke Riwayat untuk menyimpan sebagai baru)');
+	setTimeout(() => setStatus(''), 6000);
+}
+function deleteHistoryRecord(id){
+	const list = loadHistory();
+	const rec = list.find(x => x.id === id);
+	if (!rec) return;
+	if (!confirm('Hapus transaksi "' + rec.title + '" dari riwayat?')) return;
+	saveHistoryList(list.filter(x => x.id !== id));
+	if (state.currentTrxId === id) state.currentTrxId = null;
+	renderHistory();
+	refreshHistoryCount();
+}
+function fmtSavedAt(iso){
+	try {
+		return new Date(iso).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+	} catch (e) { return iso || ''; }
+}
+function renderHistory(){
+	const list = loadHistory();
+	const tbody = document.querySelector('#historyTable tbody');
+	tbody.innerHTML = '';
+	const q = document.getElementById('historySearch').value.toLowerCase().trim();
+	const filtered = list.filter(rec => {
+		if (!q) return true;
+		const hay = [
+			rec.title || '',
+			fmtSavedAt(rec.savedAt),
+			(rec.info && rec.info.tgl_order) || '',
+			(rec.info && rec.info.status) || '',
+			(rec.rows || []).map(r => [r.no_st, r.nama, r.spk, r.no_rangka, r.cabang, r.no_pol].join(' ')).join(' ')
+		].join(' ').toLowerCase();
+		return hay.indexOf(q) >= 0;
+	});
+	filtered.forEach((rec, i) => {
+		const tr = document.createElement('tr');
+		const tdNo = document.createElement('td');
+		tdNo.textContent = i + 1;
+		tdNo.style.textAlign = 'center';
+		const tdDate = document.createElement('td');
+		tdDate.textContent = fmtSavedAt(rec.savedAt);
+		const tdTitle = document.createElement('td');
+		tdTitle.textContent = rec.title || '(tanpa judul)';
+		if (rec.updatedAt) {
+			const s = document.createElement('div');
+			s.style.fontSize = '10px';
+			s.style.color = '#888';
+			s.textContent = 'di-update ' + fmtSavedAt(rec.updatedAt);
+			tdTitle.appendChild(s);
+		}
+		const tdRows = document.createElement('td');
+		tdRows.textContent = rec.rowCount || (rec.rows || []).length;
+		tdRows.style.textAlign = 'center';
+		const tdTotal = document.createElement('td');
+		tdTotal.textContent = 'Rp ' + (rec.total || 0).toLocaleString('id-ID');
+		tdTotal.style.textAlign = 'right';
+		const tdAksi = document.createElement('td');
+		const bOpen = document.createElement('button');
+		bOpen.className = 'hist-btn hist-open';
+		bOpen.textContent = 'Buka';
+		bOpen.onclick = () => openHistoryRecord(rec.id);
+		const bDup = document.createElement('button');
+		bDup.className = 'hist-btn hist-dup';
+		bDup.textContent = 'Duplikat';
+		bDup.onclick = () => duplicateHistoryRecord(rec.id);
+		const bDel = document.createElement('button');
+		bDel.className = 'hist-btn hist-del';
+		bDel.textContent = 'Hapus';
+		bDel.onclick = () => deleteHistoryRecord(rec.id);
+		tdAksi.appendChild(bOpen);
+		tdAksi.appendChild(bDup);
+		tdAksi.appendChild(bDel);
+		tr.appendChild(tdNo); tr.appendChild(tdDate); tr.appendChild(tdTitle);
+		tr.appendChild(tdRows); tr.appendChild(tdTotal); tr.appendChild(tdAksi);
+		tbody.appendChild(tr);
+	});
+	document.getElementById('historyEmpty').style.display = filtered.length ? 'none' : 'block';
+	document.getElementById('historyInfo').textContent = filtered.length + ' dari ' + list.length + ' transaksi';
+}
+function openHistoryModal(){
+	document.getElementById('historyModal').style.display = 'flex';
+	document.getElementById('historySearch').value = '';
+	renderHistory();
+}
+function closeHistoryModal(){
+	document.getElementById('historyModal').style.display = 'none';
+}
+
+// ============ UNDO / REDO ============
+const UNDO_LIMIT = 60;
+let undoStack = [];
+let redoStack = [];
+
+function stateSnapshot(){
+	return JSON.stringify({
+		info: state.info,
+		pay: state.pay,
+		banks: state.banks,
+		rows: state.rows,
+		currentTrxId: state.currentTrxId
+	});
+}
+function restoreSnapshot(json){
+	const s = JSON.parse(json);
+	state.info = s.info;
+	state.pay = s.pay;
+	state.banks = s.banks;
+	state.rows = s.rows;
+	state.currentTrxId = s.currentTrxId;
+	render();
+}
+function updateUndoButtons(){
+	const u = document.getElementById('undoBtn');
+	const r = document.getElementById('redoBtn');
+	if (u) u.disabled = undoStack.length <= 1;
+	if (r) r.disabled = redoStack.length === 0;
+}
+// dipanggil SETELAH perubahan state; simpan snapshot kalau berbeda dari yang terakhir
+function commitUndo(){
+	const snap = stateSnapshot();
+	if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+	undoStack.push(snap);
+	if (undoStack.length > UNDO_LIMIT + 1) undoStack.shift();
+	redoStack = [];
+	updateUndoButtons();
+}
+// dipakai saat load awal / setelah muat data baru sebagai baseline
+function resetUndo(){
+	undoStack = [stateSnapshot()];
+	redoStack = [];
+	updateUndoButtons();
+}
+function undo(){
+	if (undoStack.length <= 1) return;
+	redoStack.push(undoStack.pop());
+	restoreSnapshot(undoStack[undoStack.length - 1]);
+	updateUndoButtons();
+	setStatus('Undo');
+	setTimeout(() => setStatus(''), 2000);
+}
+function redo(){
+	if (!redoStack.length) return;
+	const snap = redoStack.pop();
+	undoStack.push(snap);
+	restoreSnapshot(snap);
+	updateUndoButtons();
+	setStatus('Redo');
+	setTimeout(() => setStatus(''), 2000);
+}
+
+// ============ INIT ============
+document.getElementById('fileInput').addEventListener('change', e => {
+	const files = e.target.files ? Array.from(e.target.files) : [];
+	e.target.value = '';
+	if (files.length) handleFiles(files);
+});
+document.getElementById('addRowBtn').addEventListener('click', addRow);
+document.getElementById('clearRowsBtn').addEventListener('click', clearAllRows);
+document.getElementById('copyAllBtn').addEventListener('click', copyAllRows);
+document.getElementById('downloadExcel').addEventListener('click', exportExcel);
+document.getElementById('downloadRekapExcel').addEventListener('click', exportRekapExcel);
+document.getElementById('downloadPDF').addEventListener('click', exportPDF);
+document.getElementById('rekapRefBtn').addEventListener('click', openRekapPerRef);
+document.getElementById('printDetailBtn').addEventListener('click', printRekapDetail);
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+// riwayat transaksi
+document.getElementById('saveHistoryBtn').addEventListener('click', saveCurrentToHistory);
+document.getElementById('historyBtn').addEventListener('click', openHistoryModal);
+document.getElementById('historyCloseBtn').addEventListener('click', closeHistoryModal);
+document.getElementById('historySearch').addEventListener('input', renderHistory);
+document.getElementById('historyModal').addEventListener('click', e => {
+	if (e.target.id === 'historyModal') closeHistoryModal();
+});
+document.addEventListener('keydown', e => {
+	if (e.key === 'Escape' && document.getElementById('historyModal').style.display !== 'none') closeHistoryModal();
+	const t = e.target;
+	const editing = t && (t.closest && t.closest('td[contenteditable]') || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+	if (!editing && (e.ctrlKey || e.metaKey) && !e.altKey) {
+		const k = String(e.key || '').toLowerCase();
+		if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+		else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+	}
+});
+
+// undo / redo
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+
+// pencarian kata kunci No Rangka di tabel rekap
+document.getElementById('summarySearchInp').addEventListener('input', renderSummary);
+
+// filter baris (tabel input + rekap)
+document.getElementById('filterCol').addEventListener('change', e => { rowFilter.col = e.target.value; render(); });
+document.getElementById('filterInp').addEventListener('input', e => { rowFilter.q = e.target.value; render(); });
+document.getElementById('filterInp').addEventListener('keydown', e => {
+	if (e.key === 'Escape') { resetFilter(); render(); }
+});
+document.getElementById('filterResetBtn').addEventListener('click', () => { resetFilter(); render(); });
+
+// wrap teks & lebar kolom
+document.getElementById('wrapToggleBtn').addEventListener('click', () => {
+	const off = document.body.classList.contains('wrap-off');
+	setWrap(off, true);
+});
+document.getElementById('resetColWidthsBtn').addEventListener('click', resetAllColWidths);
+setWrap(loadJSON(WRAP_KEY, true) !== false, false);
+
+buildHeadFoot();
+render();
+resetUndo();
+refreshHistoryCount();
+</script>
+</body>
+</html>

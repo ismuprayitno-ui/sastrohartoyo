@@ -1,0 +1,59 @@
+# Rekap & Lampiran Tagihan Wuling
+
+Halaman rekap tagihan dan halaman detail (lampiran) untuk data Wuling, lengkap dengan
+cetak PDF dan unduh Excel.
+
+## Isi folder
+
+| File | Keterangan |
+|---|---|
+| `RekapWuling-BARU.html` | Halaman rekap (tampilan baru), tombol detail → `Lampiran-V3.html` |
+| `RekapWuling-LAMA.html` | Halaman rekap (tampilan lama), tombol detail → `Lampiran-V2.html` |
+| `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
+| `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
+| `js/html2pdf.bundle.min.js` | Library PDF offline |
+| `js/xlsx.bundle.js` | Library Excel (xlsx-js-style 1.2.0) — wajib untuk tombol Unduh Excel |
+| `jalankan-lokal.py` | Server lokal + proxy data ke `13.67.47.76` |
+| `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
+| `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
+| `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
+| `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
+| `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
+
+## Cara menjalankan
+
+Halaman **tidak bisa** dibuka dengan klik dua kali (`file://`) karena server data
+tidak mengirim header CORS. Jalankan lewat server lokal:
+
+```bat
+Jalankan-Rekap-WULG-BARU.bat
+```
+
+atau manual:
+
+```bash
+python jalankan-lokal.py --page RekapWuling-BARU.html --port 8080
+```
+
+Lalu buka `http://127.0.0.1:8080/RekapWuling-BARU.html`.
+Butuh Python dan akses jaringan ke `13.67.47.76`.
+
+## Fitur
+
+- **Format angka `#.###,##`** di halaman rekap dan detail (contoh `22.318.400,00`).
+- **Tautan No. Tagihan** → membuka halaman detail di tab baru.
+- **Unduh Excel** (rekap & detail) berbentuk tabel: judul, header 2 baris, border,
+  lebar kolom, dan baris Jumlah Total. Nominal berupa angka sungguhan dengan format
+  `#,##0.00` sehingga bisa langsung di-SUM. Bila `js/xlsx.bundle.js` tidak ada,
+  tombol otomatis menghasilkan CSV.
+- **PDF** A4 landscape lewat `html2pdf` (fallback ke dialog cetak browser).
+
+## Endpoint data
+
+```
+/bbn/wfs.jsp?r=notaV1&q=WULING,<yyyy-mm-dd>   # rekap
+/bbn/wfs.jsp?r=lampiran&q=<no_tagihan>         # detail
+```
+
+Alamat data bisa diganti lewat parameter URL: `?api=http://host-lain/bbn/wfs.jsp`,
+dan tanggal langsung lewat `?tgl=2026-08-14`.
