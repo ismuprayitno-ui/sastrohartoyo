@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabel dari Link → Excel</title>
+<style>
+  :root {
+    --biru: #1a73e8;
+    --biru-gelap: #174a7c;
+    --garis: #d7dde5;
+    --abu: #eef2f7;
+    --kuning: #fff8e1;
+    --merah: #c5221f;
+    --hijau: #1e7e34;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f4f7fb;
+    color: #202124;
+  }
+  header {
+    background: linear-gradient(135deg, #174a7c, #1a73e8);
+    color: #fff;
+    padding: 22px 20px 18px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .2px; }
+  header p { margin: 0; font-size: 13px; opacity: .9; }
+  .wrap { max-width: 1400px; margin: 18px auto 40px; padding: 0 16px; }
+  .panel {
+    background: #fff;
+    border: 1px solid var(--garis);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(20, 40, 80, .06);
+  }
+  .label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #33475b; }
+  textarea.tautan {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    border: 1px solid var(--garis);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: 13px/1.45 Consolas, "Courier New", monospace;
+    color: #1f2937;
+    background: #fbfcfe;
+  }
+  textarea.tautan:focus, input.cari:focus { outline: 2px solid var(--biru); outline-offset: -1px; background: #fff; }
+  .baris-tombol { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .baris-tombol { margin-top: 10px; }
+  button {
+    border: 1px solid var(--garis);
+    background: #f1f4f8;
+    color: #25364a;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #e7ecf3; }
+  button.utama { background: var(--biru); border-color: var(--biru); color: #fff; }
+  button.utama:hover { background: #1666cc; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { font-size: 12px; color: #5f6b7a; margin: 10px 0 0; }
+  code { background: #eef2f7; border-radius: 4px; padding: 1px 5px; }
+  .status { min-height: 20px; margin: 10px 0 0; font-size: 13px; color: #33475b; }
+  .status.merah { color: var(--merah); }
+  .status.hijau { color: var(--hijau); }
+  .progress { display: none; height: 6px; background: #e3e9f1; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress.tampil { display: block; }
+  .progress > div { height: 100%; width: 0; background: var(--biru); transition: width .25s; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tabs button { padding: 7px 12px; font-size: 13px; background: #e9eef5; border-radius: 8px; }
+  .tabs button.aktif { background: var(--biru-gelap); border-color: var(--biru-gelap); color: #fff; }
+
+  .toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; margin-bottom: 10px;
+  }
+  .toolbar .kiri { font-size: 13px; color: #33475b; }
+  .toolbar .kanan { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input.cari {
+    border: 1px solid var(--garis); border-radius: 7px; padding: 8px 11px;
+    font-size: 13px; min-width: 210px; background: #fbfcfe;
+  }
+  .cek { font-size: 12px; color: #33475b; display: inline-flex; gap: 6px; align-items: center; user-select: none; }
+
+  .peringatan {
+    background: var(--kuning); border: 1px solid #e6d48a; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; margin-bottom: 12px;
+  }
+  .peringatan ul { margin: 6px 0 0 18px; padding: 0; }
+  .peringatan li { margin: 2px 0; }
+
+  .tabel-wrap { overflow: auto; border: 1px solid var(--garis); border-radius: 8px; background: #fff; max-height: 72vh; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border: 1px solid var(--garis); padding: 7px 8px; white-space: nowrap; }
+  th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--biru-gelap); color: #fff;
+    font-weight: 600; text-align: left;
+  }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tbody tr:hover td { background: #eef5ff; }
+  td.angka { text-align: right; font-variant-numeric: tabular-nums; }
+  td.teks { text-align: left; }
+  tfoot td { background: var(--abu); font-weight: 700; }
+  tfoot td.angka { text-align: right; }
+  .kosong { padding: 28px; text-align: center; color: #5f6b7a; font-size: 13px; }
+  footer { text-align: center; color: #6b7787; font-size: 12px; padding: 8px 0 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tabel dari Link → Excel</h1>
+  <p>Tempel tautan data, ambil tabelnya, lalu unduh sebagai Excel.</p>
+</header>
+
+<div class="wrap">
+
+  <section class="panel">
+    <label class="label" for="taLink">Tautan data (satu per baris)</label>
+    <textarea id="taLink" class="tautan" rows="4" spellcheck="false"
+      placeholder="http://13.67.47.76/bbn/wfs.jsp?r=vOrderX&amp;q=2025-10-01,2026-12-01,HYUNDAI"></textarea>
+
+    <div class="baris-tombol">
+      <button type="button" class="utama" id="ambil">Ambil Data</button>
+      <button type="button" id="pilihFile">Pilih file .txt</button>
+      <button type="button" id="contoh">Isi contoh</button>
+      <button type="button" id="bersih">Bersihkan</button>
+      <input type="file" id="fileLink" accept=".txt,.csv,text/plain" multiple hidden>
+    </div>
+
+    <p class="hint">
+      Satu tautan per baris. File <code>.txt</code> berisi daftar tautan juga bisa diunggah.
+      Bisa juga menulis <code>r=vOrderX&amp;q=...</code> atau <code>wfs.jsp?r=...</code>.
+    </p>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="progress" id="progress"><div></div></div>
+  </section>
+
+  <section id="hasilBox" hidden>
+    <div class="tabs" id="tabs"></div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <div class="kiri" id="ringkas"></div>
+        <div class="kanan">
+          <input type="search" class="cari" id="cari" placeholder="Cari di tabel…">
+          <label class="cek"><input type="checkbox" id="pakaiTotal" checked> Baris jumlah</label>
+          <button type="button" class="utama" id="unduh" disabled>Unduh Excel (semua link)</button>
+        </div>
+      </div>
+      <div class="peringatan" id="peringatan" hidden></div>
+      <div class="tabel-wrap" id="tabelWrap"></div>
+    </div>
+  </section>
+
+  <footer>Data diambil dari tautan yang Anda berikan. File Excel dibuat di komputer ini.</footer>
+</div>
+
+<script src="js/xlsx.bundle.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  // Utilitas
+  // ============================================================
+  const $ = (s, el) => (el || document).querySelector(s);
+  const elStatus = $('#status');
+  const elProgress = $('#progress');
+  const elBar = $('#progress > div');
+
+  function status(teks, jenis) {
+    elStatus.textContent = teks || '';
+    elStatus.className = 'status' + (jenis ? ' ' + jenis : '');
+  }
+  function progres(persen) {
+    if (persen === null) { elProgress.classList.remove('tampil'); return; }
+    elProgress.classList.add('tampil');
+    elBar.style.width = Math.max(0, Math.min(100, persen)) + '%';
+  }
+  const tunggu = (ms) => new Promise(r => setTimeout(r, ms));
+
+  function teksAman(v) {
+    if (v === null || v === undefined) return '';
+    return String(v).replace(/\s+/g, ' ').trim();
+  }
+
+  // ============================================================
+  // Tautan
+  // ============================================================
+  function normalisasiLink(s) {
+    s = String(s || '').trim().replace(/^["'<]+|["'>]+$/g, '');
+    if (!s) return '';
+    if (/^\/\//.test(s)) s = location.protocol + s;
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return s;
+    if (s.charAt(0) === '/') return s;
+    if (/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(s) || /^\d{1,3}(\.\d{1,3}){3}(\/|$)/.test(s)) return 'http://' + s;
+    if (/^wfs\.jsp(\?|$)/i.test(s)) return '/bbn/' + s;
+    if (/^bbn\//i.test(s)) return '/' + s;
+    if (/^r=[\w-]+(&|$)/i.test(s)) return '/bbn/wfs.jsp?' + s;
+    if (/^[?&]/.test(s)) return '/bbn/wfs.jsp?' + s.replace(/^[?&]/, '');
+    return '';
+  }
+
+  function targetFetch(link) {
+    try {
+      const u = new URL(link, location.href);
+      if (u.pathname.indexOf('/bbn/') === 0) {
+        if (location.protocol === 'file:') {
+          // tanpa server lokal, coba langsung (bisa diblokir CORS)
+          return 'http://13.67.47.76' + u.pathname + u.search;
+        }
+        return u.pathname + u.search;
+      }
+      return u.href;
+    } catch (e) {
+      return link;
+    }
+  }
+
+  function infoLink(link) {
+    try {
+      const u = new URL(link, location.href);
+      return {
+        r: u.searchParams.get('r') || '',
+        q: u.searchParams.get('q') || '',
+        host: u.host
+      };
+    } catch (e) {
+      return { r: '', q: '', host: '' };
+    }
+  }
+
+  function judulDariLink(link) {
+    const info = infoLink(link);
+    const r = info.r.toLowerCase();
+    const nama = {
+      vorderx: 'Data Order Kendaraan',
+      notav1: 'Rekap Tagihan',
+      lampiran: 'Lampiran Tagihan'
+    };
+    if (nama[r]) return nama[r];
+    return 'Tabel ' + (info.r || info.host || 'Data');
+  }
+
+  function namaSheet(link, terpakai) {
+    const info = infoLink(link);
+    const ekor = (info.q || '').split(',').filter(Boolean).pop() || '';
+    let dasar = info.r || 'Tabel';
+    if (ekor) dasar += '-' + ekor;
+    dasar = dasar.replace(/[\\/?*\[\]:]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Tabel';
+    let nama = dasar, n = 2;
+    while (terpakai[nama.toLowerCase()]) {
+      const akhiran = '-' + n;
+      nama = dasar.slice(0, 31 - akhiran.length) + akhiran;
+      n++;
+    }
+    terpakai[nama.toLowerCase()] = true;
+    return nama;
+  }
+
+  // ============================================================
+  // Parsing respons
+  // ============================================================
+  function dariObjek(arr) {
+    const keys = [];
+    for (const row of arr) {
+      if (!row || typeof row !== 'object') continue;
+      for (const k of Object.keys(row)) if (keys.indexOf(k) < 0) keys.push(k);
+    }
+    const baris = arr.map(row => {
+      const o = {};
+      for (const k of keys) {
+        let v = (row && typeof row === 'object') ? row[k] : '';
+        if (v === null || v === undefined) v = '';
+        else if (typeof v === 'object') v = JSON.stringify(v);
+        o[k] = v;
+      }
+      return o;
+    });
+    return { keys, baris };
+  }
+
+  function dariArray(rows) {
+    rows = rows.filter(r => Array.isArray(r) && r.some(v => String(v === null || v === undefined ? '' : v).trim() !== ''));
+    if (!rows.length) return { keys: [], baris: [] };
+    const lebar = Math.max.apply(null, rows.map(r => r.length));
+    const kepala = rows[0];
+    const tampakHeader = lebar > 1 && kepala.length === lebar &&
+      kepala.every(v => !/^-?\d+(?:\.\d+)?$/.test(String(v).trim()));
+
+    const keys = [];
+    let mulai = 0;
+    if (tampakHeader) {
+      kepala.forEach((h, i) => {
+        let nama = teksAman(h) || ('Kolom ' + (i + 1));
+        let unik = nama, n = 2;
+        while (keys.indexOf(unik) >= 0) { unik = nama + ' (' + n + ')'; n++; }
+        keys.push(unik);
+      });
+      mulai = 1;
+    } else {
+      for (let i = 0; i < lebar; i++) keys.push('Kolom ' + (i + 1));
+    }
+
+    const baris = [];
+    for (let r = mulai; r < rows.length; r++) {
+      const o = {};
+      keys.forEach((k, i) => { o[k] = rows[r][i] === undefined ? '' : rows[r][i]; });
+      baris.push(o);
+    }
+    return { keys, baris };
+  }
+
+  function dariJson(data) {
+    if (Array.isArray(data)) {
+      if (!data.length) return { keys: [], baris: [] };
+      if (Array.isArray(data[0])) return dariArray(data.map(r => r.slice()));
+      if (data[0] && typeof data[0] === 'object') return dariObjek(data);
+      return dariArray(data.map(v => [v]));
+    }
+    if (data && typeof data === 'object') {
+      const arr = Object.keys(data).map(k => data[k]).filter(Array.isArray);
+      if (arr.length) {
+        arr.sort((a, b) => b.length - a.length);
+        return dariJson(arr[0]);
+      }
+      return dariObjek([data]);
+    }
+    return dariArray([[data]]);
+  }
+
+  function tabelDariHtml(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    let terbaik = null, skor = 0;
+    doc.querySelectorAll('table').forEach(t => {
+      const trs = t.querySelectorAll('tr');
+      const kolom = trs.length ? trs[0].children.length : 0;
+      const s = trs.length * Math.max(1, kolom);
+      if (s > skor) { skor = s; terbaik = t; }
+    });
+    if (!terbaik) return null;
+
+    const rows = [];
+    terbaik.querySelectorAll('tr').forEach(tr => {
+      const sel = [];
+      tr.querySelectorAll('th,td').forEach(td => {
+        sel.push(teksAman(td.innerText || td.textContent || ''));
+        const span = parseInt(td.getAttribute('colspan') || '1', 10);
+        for (let i = 1; i < span; i++) sel.push('');
+      });
+      if (sel.length) rows.push(sel);
+    });
+    return dariArray(rows);
+  }
+
+  function csvKeBaris(teks, pemisah) {
+    const rows = [];
+    let row = [], sel = '', dalamKutip = false;
+    for (let i = 0; i < teks.length; i++) {
+      const c = teks[i];
+      if (dalamKutip) {
+        if (c === '"') {
+          if (teks[i + 1] === '"') { sel += '"'; i++; }
+          else dalamKutip = false;
+        } else sel += c;
+      } else if (c === '"') dalamKutip = true;
+      else if (c === pemisah) { row.push(sel); sel = ''; }
+      else if (c === '\n') { row.push(sel); rows.push(row); row = []; sel = ''; }
+      else if (c !== '\r') sel += c;
+    }
+    if (sel !== '' || row.length) { row.push(sel); rows.push(row); }
+    return rows.filter(r => r.length && !(r.length === 1 && String(r[0]).trim() === ''));
+  }
+
+  function tabelDariCsv(teks) {
+    const contoh = teks.split(/\r?\n/).find(b => b.trim()) || '';
+    const kandidat = ['\t', ';', ',', '|'];
+    let pemisah = ',', maks = -1;
+    kandidat.forEach(k => {
+      const n = contoh.split(k).length - 1;
+      if (n > maks) { maks = n; pemisah = k; }
+    });
+    return dariArray(csvKeBaris(teks, pemisah));
+  }
+
+  function parseRespons(teks) {
+    let s = String(teks || '').replace(/^\uFEFF/, '').trim();
+    if (!s) throw new Error('Respons kosong');
+
+    // JSONP: callback({...});
+    const jsonp = s.match(/^[\w$.]+\s*\(\s*([\s\S]*)\s*\)\s*;?$/);
+    if (jsonp && /[{[]/.test(jsonp[1])) s = jsonp[1].trim();
+
+    // JSON (buang karakter kontrol mentah seperti tab di dalam teks)
+    const bersih = s.replace(/[\u0000-\u001F]+/g, ' ');
+    let data = null, galatJson = null;
+    try { data = JSON.parse(bersih); } catch (e) { galatJson = e; }
+    if (data !== null) {
+      const hasil = dariJson(data);
+      if (!hasil.keys.length) throw new Error('Data JSON tidak berisi kolom');
+      return hasil;
+    }
+
+    // Tabel HTML
+    if (/<table[\s>]/i.test(s)) {
+      const hasil = tabelDariHtml(s);
+      if (hasil && hasil.keys.length) return hasil;
+      throw new Error('Tabel HTML tidak bisa dibaca');
+    }
+
+    // CSV / TSV
+    if (s.indexOf('\n') >= 0 && /[\t;|,]/.test(s)) {
+      const hasil = tabelDariCsv(s);
+      if (hasil.keys.length) return hasil;
+    }
+
+    throw new Error('Format respons tidak dikenali' + (galatJson ? ' (bukan JSON)' : ''));
+  }
+
+  // ============================================================
+  // Deteksi jenis kolom
+  // ============================================================
+  const TEKS_KUNCI = /(^|_)(no|nomor|kode|nama|tgl|tanggal|nopol|samsat|status|request|jenis|biro|cabang|alamat|ket|keterangan|uraian|email|telp|telepon|hp|nik|npwp|rekening)(_|$)/i;
+  const LABEL_KHUSUS = {
+    tgl: 'Tgl', no: 'No', nomor: 'Nomor', cab: 'Cab', bpkb: 'BPKB', stck: 'STCK',
+    pph: 'PPH', pnbp: 'PNBP', nopol: 'Nopol', rekom: 'Rekom', spk: 'SPK', stnk: 'STNK'
+  };
+
+  function labelDariKey(k) {
+    return String(k || '').split('_').map(w => {
+      const kecil = w.toLowerCase();
+      if (LABEL_KHUSUS[kecil]) return LABEL_KHUSUS[kecil];
+      if (!w) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }).join(' ');
+  }
+
+  function keAngka(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim();
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return null;
+    const n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function deteksiKolom(keys, baris) {
+    return keys.map(key => {
+      let ada = false, semuaAngka = true, adaDesimal = false, nolDepan = false;
+      for (const row of baris) {
+        const teks = teksAman(row[key]);
+        if (!teks) continue;
+        ada = true;
+        if (!/^-?\d+(?:\.\d+)?$/.test(teks)) { semuaAngka = false; break; }
+        if (/[.]\d+$/.test(teks)) adaDesimal = true;
+        if (/^-?0\d/.test(teks)) nolDepan = true;
+      }
+      const teksKunci = TEKS_KUNCI.test(key);
+      const jenis = (ada && semuaAngka && !teksKunci && !nolDepan)
+        ? (adaDesimal ? 'uang' : 'bulat') : 'teks';
+      return { key, label: labelDariKey(key), jenis };
+    });
+  }
+
+  function fmtAngka(n, jenis) {
+    if (jenis === 'uang') {
+      return n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    return n.toLocaleString('id-ID');
+  }
+
+  function nilaiTampil(v, jenis) {
+    if (jenis === 'teks') return teksAman(v);
+    const n = keAngka(v);
+    if (n === null) return teksAman(v);
+    return fmtAngka(n, jenis);
+  }
+
+  function jumlahKolom(h, key) {
+    let total = 0;
+    for (const row of h.baris) {
+      const n = keAngka(row[key]);
+      if (n !== null) total += n;
+    }
+    return total;
+  }
+
+  // ============================================================
+  // Ambil data
+  // ============================================================
+  const state = { hasil: [], aktif: 0, sibuk: false, galat: [] };
+
+  async function ambilSatu(link, terpakai) {
+    const target = targetFetch(link);
+    const r = await fetch(target, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + r.statusText);
+    const teks = await r.text();
+    const isi = parseRespons(teks);
+    if (!isi.baris.length) throw new Error('Data kosong');
+    return {
+      link: link,
+      sheet: namaSheet(link, terpakai),
+      judul: judulDariLink(link),
+      kolom: deteksiKolom(isi.keys, isi.baris),
+      baris: isi.baris
+    };
+  }
+
+  async function ambilSemua() {
+    if (state.sibuk) return;
+    const mentah = $('#taLink').value.split(/\r?\n/);
+    const daftar = [];
+    for (const baris of mentah) {
+      const l = normalisasiLink(baris);
+      if (l && daftar.indexOf(l) < 0) daftar.push(l);
+    }
+    if (!daftar.length) {
+      status('Tempel tautan dulu, satu tautan per baris.', 'merah');
+      return;
+    }
+
+    state.sibuk = true;
+    state.hasil = [];
+    state.galat = [];
+    state.aktif = 0;
+    $('#unduh').disabled = true;
+    $('#hasilBox').hidden = true;
+    $('#tabelWrap').innerHTML = '';
+
+    const terpakai = {};
+    for (let i = 0; i < daftar.length; i++) {
+      status('Mengambil data ' + (i + 1) + ' dari ' + daftar.length + '…');
+      progres((i / daftar.length) * 100);
+      try {
+        const h = await ambilSatu(daftar[i], terpakai);
+        state.hasil.push(h);
+        state.aktif = 0;
+        tampilkan();
+        status('Tautan ' + (i + 1) + '/' + daftar.length + ' berhasil: ' +
+          h.baris.length + ' baris. Bisa lanjut link berikutnya…');
+      } catch (e) {
+        state.galat.push({ link: daftar[i], pesan: e.message || String(e) });
+        status('Gagal mengambil tautan ' + (i + 1) + ': ' + (e.message || e), 'merah');
+      }
+      progres(((i + 1) / daftar.length) * 100);
+      await tunggu(20);
+    }
+
+    state.sibuk = false;
+    progres(null);
+    if (state.hasil.length) {
+      tampilkan();
+      const totalBaris = state.hasil.reduce((s, h) => s + h.baris.length, 0);
+      status(state.hasil.length + ' link dimuat · ' + totalBaris + ' baris. Periksa tabel lalu unduh Excel.', 'hijau');
+      $('#unduh').disabled = false;
+    } else {
+      status('Semua tautan gagal diambil. Periksa alamat atau jalankan lewat Jalankan-LinkKeExcel.bat.', 'merah');
+    }
+  }
+
+  // ============================================================
+  // Tampilkan tabel
+  // ============================================================
+  function tampilkan() {
+    const box = $('#hasilBox');
+    const data = state.hasil[state.aktif];
+    if (!data) {
+      box.hidden = true;
+      $('#unduh').disabled = true;
+      return;
+    }
+    box.hidden = false;
+    $('#unduh').disabled = state.sibuk;
+
+    // tab
+    const tabs = $('#tabs');
+    tabs.innerHTML = '';
+    state.hasil.forEach((h, i) => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.textContent = h.sheet;
+      if (i === state.aktif) t.className = 'aktif';
+      t.onclick = () => { state.aktif = i; tampilkan(); };
+      tabs.appendChild(t);
+    });
+
+    $('#ringkas').textContent = data.baris.length + ' baris · ' + data.kolom.length +
+      ' kolom · ' + data.judul;
+
+    // peringatan link gagal
+    const kotak = $('#peringatan');
+    if (state.galat.length) {
+      kotak.hidden = false;
+      kotak.innerHTML = '';
+      const p = document.createElement('strong');
+      p.textContent = 'Tautan yang gagal:';
+      kotak.appendChild(p);
+      const ul = document.createElement('ul');
+      state.galat.forEach(g => {
+        const li = document.createElement('li');
+        li.textContent = g.link + ' — ' + g.pesan;
+        ul.appendChild(li);
+      });
+      kotak.appendChild(ul);
+    } else {
+      kotak.hidden = true;
+    }
+
+    gambarTabel(data);
+  }
+
+  function gambarTabel(data) {
+    const wrap = $('#tabelWrap');
+    wrap.innerHTML = '';
+
+    const cari = $('#cari').value.trim().toLowerCase();
+    const baris = cari
+      ? data.baris.filter(row => data.kolom.some(k => teksAman(row[k.key]).toLowerCase().indexOf(cari) >= 0))
+      : data.baris;
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const trHead = document.createElement('tr');
+    data.kolom.forEach(k => {
+      const th = document.createElement('th');
+      th.textContent = k.label;
+      th.title = k.key;
+      trHead.appendChild(th);
+    });
+    thead.appendChild(trHead);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    if (!baris.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = data.kolom.length;
+      td.className = 'kosong';
+      td.textContent = cari ? 'Tidak ada baris yang cocok.' : 'Tidak ada data.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      baris.forEach(row => {
+        const tr = document.createElement('tr');
+        data.kolom.forEach(k => {
+          const td = document.createElement('td');
+          td.className = k.jenis === 'teks' ? 'teks' : 'angka';
+          td.textContent = nilaiTampil(row[k.key], k.jenis);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+    table.appendChild(tbody);
+
+    const adaAngka = data.kolom.some(k => k.jenis !== 'teks');
+    if ($('#pakaiTotal').checked && adaAngka) {
+      const tfoot = document.createElement('tfoot');
+      const tr = document.createElement('tr');
+      data.kolom.forEach((k, i) => {
+        const td = document.createElement('td');
+        if (i === 0) {
+          td.textContent = 'Jumlah Total';
+          td.className = 'teks';
+        } else if (k.jenis === 'teks') {
+          td.textContent = '';
+        } else {
+          td.className = 'angka';
+          td.textContent = fmtAngka(jumlahKolom(data, k.key), k.jenis);
+        }
+        tr.appendChild(td);
+      });
+      tfoot.appendChild(tr);
+      table.appendChild(tfoot);
+    }
+
+    wrap.appendChild(table);
+
+    if (cari) {
+      const info = document.createElement('div');
+      info.className = 'hint';
+      info.style.padding = '8px 10px';
+      info.textContent = 'Menampilkan ' + baris.length + ' dari ' + data.baris.length + ' baris.';
+      wrap.appendChild(info);
+    }
+  }
+
+  // ============================================================
+  // Excel
+  // ============================================================
+  function beriGaya(ws, r1, c1, r2, c2, style) {
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+        ws[addr].s = style;
+      }
+    }
+  }
+
+  const GARIS = {
+    top: { style: 'thin', color: { rgb: 'FFD0D7E2' } },
+    bottom: { style: 'thin', color: { rgb: 'FFD0D7E2' } },
+    left: { style: 'thin', color: { rgb: 'FFD0D7E2' } },
+    right: { style: 'thin', color: { rgb: 'FFD0D7E2' } }
+  };
+
+  function gayaKepala() {
+    return {
+      font: { bold: true, sz: 10, name: 'Arial', color: { rgb: 'FFFFFFFF' } },
+      fill: { patternType: 'solid', fgColor: { rgb: 'FF174A7C' } },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: GARIS
+    };
+  }
+
+  function gayaIsi(align) {
+    return {
+      font: { sz: 10, name: 'Arial' },
+      alignment: { horizontal: align || 'left', vertical: 'center' },
+      border: GARIS
+    };
+  }
+
+  function gayaTotal(align) {
+    return {
+      font: { bold: true, sz: 10, name: 'Arial' },
+      fill: { patternType: 'solid', fgColor: { rgb: 'FFE8EEF7' } },
+      alignment: { horizontal: align || 'left', vertical: 'center' },
+      border: GARIS
+    };
+  }
+
+  function nilaiExcel(v, jenis) {
+    if (jenis === 'teks') return teksAman(v);
+    const n = keAngka(v);
+    return n === null ? teksAman(v) : n;
+  }
+
+  function bangunSheet(h, pakaiTotal) {
+    const kolom = h.kolom;
+    const lebar = kolom.length;
+    const aoa = [];
+    aoa.push([h.judul]);
+    aoa.push(['Sumber: ' + h.link]);
+    aoa.push([]);
+    aoa.push(kolom.map(k => k.label));
+
+    const barisPertama = aoa.length;
+    for (const row of h.baris) {
+      aoa.push(kolom.map(k => nilaiExcel(row[k.key], k.jenis)));
+    }
+    const adaAngka = kolom.some(k => k.jenis !== 'teks') && barisPertama <= aoa.length;
+    if (pakaiTotal && adaAngka) {
+      const total = kolom.map((k, i) => {
+        if (i === 0) return 'Jumlah Total';
+        if (k.jenis === 'teks') return '';
+        return jumlahKolom(h, k.key);
+      });
+      aoa.push(total);
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const barisAkhir = aoa.length - 1;
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: barisAkhir, c: lebar - 1 } });
+
+    const merges = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: lebar - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: lebar - 1 } }
+    ];
+
+    // lebar kolom
+    ws['!cols'] = kolom.map(k => {
+      let maks = String(k.label).length;
+      const n = Math.min(h.baris.length, 100);
+      for (let i = 0; i < n; i++) {
+        const s = nilaiTampil(h.baris[i][k.key], k.jenis);
+        if (s.length > maks) maks = s.length;
+      }
+      return { wch: Math.max(9, Math.min(42, maks + 2)) };
+    });
+
+    // gaya judul & sumber
+    beriGaya(ws, 0, 0, 0, lebar - 1, {
+      font: { bold: true, sz: 14, name: 'Arial' },
+      alignment: { horizontal: 'center', vertical: 'center' }
+    });
+    beriGaya(ws, 1, 0, 1, lebar - 1, {
+      font: { italic: true, sz: 9, name: 'Arial', color: { rgb: 'FF5F6B7A' } },
+      alignment: { horizontal: 'left', vertical: 'center' }
+    });
+
+    // gaya header
+    const rHead = 3;
+    beriGaya(ws, rHead, 0, rHead, lebar - 1, gayaKepala());
+
+    // gaya data + format angka
+    const rDataAkhir = barisPertama + h.baris.length - 1;
+    for (let r = barisPertama; r <= rDataAkhir; r++) {
+      for (let c = 0; c < lebar; c++) {
+        const k = kolom[c];
+        const addr = XLSX.utils.encode_cell({ r, c });
+        beriGaya(ws, r, c, r, c, gayaIsi(k.jenis === 'teks' ? 'left' : 'right'));
+        if (k.jenis !== 'teks' && ws[addr] && ws[addr].t === 'n') {
+          ws[addr].z = k.jenis === 'uang' ? '#,##0.00' : '#,##0';
+        }
+      }
+    }
+
+    // baris total
+    if (pakaiTotal && adaAngka) {
+      const rTotal = barisAkhir;
+      beriGaya(ws, rTotal, 0, rTotal, lebar - 1, gayaTotal('left'));
+      for (let c = 0; c < lebar; c++) {
+        const k = kolom[c];
+        const addr = XLSX.utils.encode_cell({ r: rTotal, c });
+        if (k.jenis !== 'teks') {
+          ws[addr].s = gayaTotal('right');
+          if (ws[addr].t === 'n') ws[addr].z = k.jenis === 'uang' ? '#,##0.00' : '#,##0';
+        }
+      }
+      const pertamaAngka = kolom.findIndex(k => k.jenis !== 'teks');
+      if (pertamaAngka > 0) {
+        merges.push({ s: { r: rTotal, c: 0 }, e: { r: rTotal, c: pertamaAngka - 1 } });
+      }
+      ws['!autofilter'] = {
+        ref: XLSX.utils.encode_range({
+          s: { r: rHead, c: 0 },
+          e: { r: rDataAkhir, c: lebar - 1 }
+        })
+      };
+    } else {
+      ws['!autofilter'] = {
+        ref: XLSX.utils.encode_range({
+          s: { r: rHead, c: 0 },
+          e: { r: rDataAkhir, c: lebar - 1 }
+        })
+      };
+    }
+
+    ws['!merges'] = merges;
+    ws['!rows'] = [{ hpt: 24 }, null, null, { hpt: 30 }];
+    return ws;
+  }
+
+  function unduhExcel() {
+    if (!state.hasil.length) return;
+    const wb = XLSX.utils.book_new();
+    const pakaiTotal = $('#pakaiTotal').checked;
+    state.hasil.forEach(h => {
+      XLSX.utils.book_append_sheet(wb, bangunSheet(h, pakaiTotal), h.sheet);
+    });
+    XLSX.writeFile(wb, 'TABEL-DARI-LINK.xlsx');
+  }
+
+  // ============================================================
+  // Berkas tautan
+  // ============================================================
+  function bacaBerkasTautan(files) {
+    const daftar = Array.prototype.slice.call(files || []);
+    if (!daftar.length) return;
+    let selesai = 0;
+    const kumpulan = [];
+    daftar.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const isi = String(reader.result || '');
+        const url = isi.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+        const baris = url.length ? url : isi.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        baris.forEach(b => { if (kumpulan.indexOf(b) < 0) kumpulan.push(b); });
+        selesai++;
+        if (selesai === daftar.length) {
+          const ta = $('#taLink');
+          const lama = ta.value.trim();
+          ta.value = (lama ? lama + '\n' : '') + kumpulan.join('\n');
+          status(kumpulan.length + ' tautan dimuat dari file. Klik Ambil Data.', 'hijau');
+        }
+      };
+      reader.onerror = () => {
+        selesai++;
+        status('Gagal membaca file ' + file.name, 'merah');
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  // ============================================================
+  // Tombol
+  // ============================================================
+  $('#ambil').addEventListener('click', ambilSemua);
+  $('#unduh').addEventListener('click', unduhExcel);
+  $('#cari').addEventListener('input', () => {
+    const data = state.hasil[state.aktif];
+    if (data) gambarTabel(data);
+  });
+  $('#pakaiTotal').addEventListener('change', () => {
+    const data = state.hasil[state.aktif];
+    if (data) gambarTabel(data);
+  });
+
+  $('#contoh').addEventListener('click', () => {
+    $('#taLink').value = 'http://13.67.47.76/bbn/wfs.jsp?r=vOrderX&q=2025-10-01,2026-12-01,HYUNDAI';
+    $('#taLink').focus();
+    status('Contoh tautan sudah diisi. Klik Ambil Data.', 'hijau');
+  });
+
+  $('#bersih').addEventListener('click', () => {
+    $('#taLink').value = '';
+    $('#cari').value = '';
+    state.hasil = [];
+    state.aktif = 0;
+    state.galat = [];
+    $('#hasilBox').hidden = true;
+    $('#tabelWrap').innerHTML = '';
+    $('#unduh').disabled = true;
+    $('#peringatan').hidden = true;
+    progres(null);
+    status('');
+  });
+
+  $('#pilihFile').addEventListener('click', () => $('#fileLink').click());
+  $('#fileLink').addEventListener('change', e => {
+    bacaBerkasTautan(e.target.files);
+    e.target.value = '';
+  });
+
+  // tarik-lepas file .txt ke area teks
+  const ta = $('#taLink');
+  ['dragover', 'dragenter'].forEach(ev => ta.addEventListener(ev, e => {
+    e.preventDefault();
+    ta.style.background = '#eef5ff';
+  }));
+  ['dragleave', 'drop'].forEach(ev => ta.addEventListener(ev, e => {
+    e.preventDefault();
+    ta.style.background = '';
+  }));
+  ta.addEventListener('drop', e => {
+    if (e.dataTransfer && e.dataTransfer.files) bacaBerkasTautan(e.dataTransfer.files);
+  });
+
+  // Enter + Ctrl untuk langsung ambil data
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      ambilSemua();
+    }
+  });
+
+  status('Tempel tautan lalu klik Ambil Data. Ctrl+Enter untuk langsung mengambil.');
+})();
+</script>
+</body>
+</html>

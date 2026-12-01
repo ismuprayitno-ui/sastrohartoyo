@@ -11,6 +11,7 @@ cetak PDF dan unduh Excel.
 | `RekapWuling-LAMA.html` | Halaman rekap (tampilan lama), tombol detail → `Lampiran-V2.html` |
 | `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
 | `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
+| `LinkKeExcel.html` | Halaman **Tabel dari Link → Excel**: tempel satu/beberapa tautan data, pratinjau tabel, unduh Excel |
 | `PdfKeExcel.html` | Halaman **PDF → Excel**: unggah PDF rekap/lampiran (termasuk hasil scan/gambar), periksa tabel, unduh Excel |
 | `js/pdf.min.js`, `js/pdf.worker.min.js` | Library PDF.js offline untuk membaca PDF di `PdfKeExcel.html` |
 | `js/ocr/` | Aset OCR browser (tesseract.js) sebagai cadangan bila server lokal tidak tersedia |
@@ -19,10 +20,49 @@ cetak PDF dan unduh Excel.
 | `jalankan-lokal.py` | Server lokal + proxy data ke `13.67.47.76` + endpoint OCR (`/ocr`) |
 | `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
 | `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
+| `Jalankan-LinkKeExcel.bat` | Klik dua kali → buka halaman Tabel dari Link → Excel di server lokal |
 | `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
 | `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
 | `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
+
+## Tabel dari Link → Excel
+
+`LinkKeExcel.html` mengambil data langsung dari satu atau beberapa tautan (URL),
+menampilkannya sebagai tabel yang bisa dicari, lalu mengunduhnya sebagai Excel asli.
+Satu tautan menjadi satu sheet.
+
+```bat
+Jalankan-LinkKeExcel.bat
+```
+
+atau manual:
+
+```bash
+python jalankan-lokal.py --page LinkKeExcel.html --port 8080
+```
+
+Lalu buka `http://127.0.0.1:8080/LinkKeExcel.html`.
+
+1. Tempel tautan di kotak teks, satu tautan per baris. Contoh:
+
+   ```
+   http://13.67.47.76/bbn/wfs.jsp?r=vOrderX&q=2025-10-01,2026-12-01,HYUNDAI
+   ```
+
+   Boleh juga menulis bentuk pendek `r=vOrderX&q=...` atau `wfs.jsp?r=...`.
+2. Klik **Ambil Data** (atau Ctrl+Enter). Daftar tautan juga bisa dimuat dari file `.txt`.
+3. Periksa tabel; kolom angka otomatis rata kanan dan diberi baris **Jumlah Total**.
+4. Klik **Unduh Excel (semua link)**.
+
+Halaman membaca JSON (termasuk JSON yang berisi karakter kontrol), tabel HTML, serta
+CSV/TSV. Tautan yang menunjuk ke `/bbn/...` otomatis diteruskan lewat proxy server
+lokal, sehingga tidak terkena blokir CORS. Tanpa server lokal, tautan ke host lain
+bisa gagal diambil.
+
+Hasil Excel berisi judul, sumber tautan, header berwarna, border, lebar kolom,
+baris Jumlah Total, dan filter otomatis. Nominal disimpan sebagai angka sungguhan
+dengan format `#,##0` / `#,##0.00`.
 
 ## PDF → Excel
 
@@ -89,6 +129,8 @@ Butuh Python dan akses jaringan ke `13.67.47.76`.
   `#,##0.00` sehingga bisa langsung di-SUM. Bila `js/xlsx.bundle.js` tidak ada,
   tombol otomatis menghasilkan CSV.
 - **PDF** A4 landscape lewat `html2pdf` (fallback ke dialog cetak browser).
+- **Tabel dari Link → Excel** (`LinkKeExcel.html`): banyak tautan sekaligus, satu
+  sheet per tautan, pratinjau yang bisa dicari, dan baris Jumlah Total.
 - **PDF → Excel** (`PdfKeExcel.html`): banyak PDF sekaligus, OCR server lokal
   (easyocr) atau browser (cadangan), pratinjau tabel yang bisa diperbaiki, lalu
   unduh satu workbook dengan satu sheet per file.
@@ -105,6 +147,7 @@ GET  /ocr/cek    → status mesin OCR
 ```
 /bbn/wfs.jsp?r=notaV1&q=WULING,<yyyy-mm-dd>   # rekap
 /bbn/wfs.jsp?r=lampiran&q=<no_tagihan>         # detail
+/bbn/wfs.jsp?r=vOrderX&q=<awal>,<akhir>,<jenis> # order kendaraan, mis. HYUNDAI
 ```
 
 Alamat data bisa diganti lewat parameter URL: `?api=http://host-lain/bbn/wfs.jsp`,
