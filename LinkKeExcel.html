@@ -90,6 +90,13 @@
     font-size: 13px; min-width: 210px; background: #fbfcfe;
   }
   .cek { font-size: 12px; color: #33475b; display: inline-flex; gap: 6px; align-items: center; user-select: none; }
+  #grupHitung { gap: 10px; }
+  #grupHitung[hidden] { display: none; }
+  input.angka-kecil {
+    border: 1px solid var(--garis); border-radius: 6px; padding: 6px 8px;
+    font-size: 12px; width: 96px; background: #fbfcfe; text-align: right;
+  }
+  input.angka-kecil:focus { outline: 2px solid var(--biru); outline-offset: -1px; background: #fff; }
 
   .peringatan {
     background: var(--kuning); border: 1px solid #e6d48a; border-radius: 8px;
@@ -155,10 +162,18 @@
         <div class="kiri" id="ringkas"></div>
         <div class="kanan">
           <input type="search" class="cari" id="cari" placeholder="Cari di tabel…">
+          <span class="cek" id="grupHitung" hidden>
+            <label class="cek"><input type="checkbox" id="pakaiHitung" checked> Kolom hitung</label>
+            <label class="cek">Jasa biro <input type="number" class="angka-kecil" id="jasaBiro" value="150000" min="0" step="1000"></label>
+          </span>
           <label class="cek"><input type="checkbox" id="pakaiTotal" checked> Baris jumlah</label>
           <button type="button" class="utama" id="unduh" disabled>Unduh Excel (semua link)</button>
         </div>
       </div>
+      <p class="hint" id="hintHitung" hidden>
+        Admin PNBP = Jasa − Jasa Biro · PPH = 2% × Jasa Biro ·
+        Kurang Bayar = Notis + Anotis + STCK + BPKB + Admin PNBP + Jasa Biro − PPH
+      </p>
       <div class="peringatan" id="peringatan" hidden></div>
       <div class="tabel-wrap" id="tabelWrap"></div>
     </div>
@@ -487,13 +502,65 @@
     return fmtAngka(n, jenis);
   }
 
-  function jumlahKolom(h, key) {
+  function jumlahKolom(baris, key) {
     let total = 0;
-    for (const row of h.baris) {
+    for (const row of baris) {
       const n = keAngka(row[key]);
       if (n !== null) total += n;
     }
     return total;
+  }
+
+  // ============================================================
+  // Kolom hitung: Jasa Biro, Admin PNBP, PPH, Kurang Bayar
+  // ============================================================
+  const DASAR_HITUNG = ['jasa', 'notis', 'anotis', 'stck', 'bpkb'];
+  const KOLOM_HITUNG = [
+    { key: 'jasa_biro', label: 'Jasa Biro', jenis: 'bulat' },
+    { key: 'admin_pnbp', label: 'Admin PNBP', jenis: 'bulat' },
+    { key: 'pph', label: 'PPH', jenis: 'bulat' },
+    { key: 'kurang_bayar', label: 'Kurang Bayar', jenis: 'bulat' }
+  ];
+
+  function bisaHitung(data) {
+    if (!data) return false;
+    const keys = data.kolom.map(k => k.key.toLowerCase());
+    if (keys.indexOf('jasa_biro') >= 0 || keys.indexOf('kurang_bayar') >= 0) return false;
+    return DASAR_HITUNG.every(k => keys.indexOf(k) >= 0);
+  }
+
+  function nilaiJasaBiro() {
+    const n = Number(String($('#jasaBiro').value).replace(/[^\d.-]/g, ''));
+    return isFinite(n) && n >= 0 ? Math.round(n) : 150000;
+  }
+
+  // Salinan data + kolom hitung (bila tersedia dan dicentang)
+  function siapkanData(data) {
+    if (!bisaHitung(data) || !$('#pakaiHitung').checked) {
+      return { kolom: data.kolom, baris: data.baris };
+    }
+    const jasaBiro = nilaiJasaBiro();
+    const pph = Math.round(jasaBiro * 0.02);
+    const map = {};
+    data.kolom.forEach(k => { map[k.key.toLowerCase()] = k.key; });
+    const ambil = (row, k) => {
+      const n = keAngka(row[map[k]]);
+      return n === null ? 0 : n;
+    };
+
+    const kolom = data.kolom.concat(KOLOM_HITUNG);
+    const baris = data.baris.map(row => {
+      const admin = ambil(row, 'jasa') - jasaBiro;
+      const kurang = ambil(row, 'notis') + ambil(row, 'anotis') +
+        ambil(row, 'stck') + ambil(row, 'bpkb') + admin + jasaBiro - pph;
+      const o = Object.assign({}, row);
+      o.jasa_biro = jasaBiro;
+      o.admin_pnbp = admin;
+      o.pph = pph;
+      o.kurang_bayar = kurang;
+      return o;
+    });
+    return { kolom, baris };
   }
 
   // ============================================================
@@ -595,8 +662,13 @@
       tabs.appendChild(t);
     });
 
-    $('#ringkas').textContent = data.baris.length + ' baris · ' + data.kolom.length +
+    const tampil = siapkanData(data);
+    $('#ringkas').textContent = tampil.baris.length + ' baris · ' + tampil.kolom.length +
       ' kolom · ' + data.judul;
+
+    const adaHitung = bisaHitung(data);
+    $('#grupHitung').hidden = !adaHitung;
+    $('#hintHitung').hidden = !adaHitung || !$('#pakaiHitung').checked;
 
     // peringatan link gagal
     const kotak = $('#peringatan');
@@ -624,15 +696,19 @@
     const wrap = $('#tabelWrap');
     wrap.innerHTML = '';
 
+    const siap = siapkanData(data);
+    const kolom = siap.kolom;
+    const semua = siap.baris;
+
     const cari = $('#cari').value.trim().toLowerCase();
     const baris = cari
-      ? data.baris.filter(row => data.kolom.some(k => teksAman(row[k.key]).toLowerCase().indexOf(cari) >= 0))
-      : data.baris;
+      ? semua.filter(row => kolom.some(k => teksAman(row[k.key]).toLowerCase().indexOf(cari) >= 0))
+      : semua;
 
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const trHead = document.createElement('tr');
-    data.kolom.forEach(k => {
+    kolom.forEach(k => {
       const th = document.createElement('th');
       th.textContent = k.label;
       th.title = k.key;
@@ -645,7 +721,7 @@
     if (!baris.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = data.kolom.length;
+      td.colSpan = kolom.length;
       td.className = 'kosong';
       td.textContent = cari ? 'Tidak ada baris yang cocok.' : 'Tidak ada data.';
       tr.appendChild(td);
@@ -653,7 +729,7 @@
     } else {
       baris.forEach(row => {
         const tr = document.createElement('tr');
-        data.kolom.forEach(k => {
+        kolom.forEach(k => {
           const td = document.createElement('td');
           td.className = k.jenis === 'teks' ? 'teks' : 'angka';
           td.textContent = nilaiTampil(row[k.key], k.jenis);
@@ -664,11 +740,11 @@
     }
     table.appendChild(tbody);
 
-    const adaAngka = data.kolom.some(k => k.jenis !== 'teks');
+    const adaAngka = kolom.some(k => k.jenis !== 'teks');
     if ($('#pakaiTotal').checked && adaAngka) {
       const tfoot = document.createElement('tfoot');
       const tr = document.createElement('tr');
-      data.kolom.forEach((k, i) => {
+      kolom.forEach((k, i) => {
         const td = document.createElement('td');
         if (i === 0) {
           td.textContent = 'Jumlah Total';
@@ -677,7 +753,7 @@
           td.textContent = '';
         } else {
           td.className = 'angka';
-          td.textContent = fmtAngka(jumlahKolom(data, k.key), k.jenis);
+          td.textContent = fmtAngka(jumlahKolom(semua, k.key), k.jenis);
         }
         tr.appendChild(td);
       });
@@ -691,7 +767,7 @@
       const info = document.createElement('div');
       info.className = 'hint';
       info.style.padding = '8px 10px';
-      info.textContent = 'Menampilkan ' + baris.length + ' dari ' + data.baris.length + ' baris.';
+      info.textContent = 'Menampilkan ' + baris.length + ' dari ' + semua.length + ' baris.';
       wrap.appendChild(info);
     }
   }
@@ -749,7 +825,9 @@
   }
 
   function bangunSheet(h, pakaiTotal) {
-    const kolom = h.kolom;
+    const siap = siapkanData(h);
+    const kolom = siap.kolom;
+    const baris = siap.baris;
     const lebar = kolom.length;
     const aoa = [];
     aoa.push([h.judul]);
@@ -758,7 +836,7 @@
     aoa.push(kolom.map(k => k.label));
 
     const barisPertama = aoa.length;
-    for (const row of h.baris) {
+    for (const row of baris) {
       aoa.push(kolom.map(k => nilaiExcel(row[k.key], k.jenis)));
     }
     const adaAngka = kolom.some(k => k.jenis !== 'teks') && barisPertama <= aoa.length;
@@ -766,7 +844,7 @@
       const total = kolom.map((k, i) => {
         if (i === 0) return 'Jumlah Total';
         if (k.jenis === 'teks') return '';
-        return jumlahKolom(h, k.key);
+        return jumlahKolom(baris, k.key);
       });
       aoa.push(total);
     }
@@ -783,9 +861,9 @@
     // lebar kolom
     ws['!cols'] = kolom.map(k => {
       let maks = String(k.label).length;
-      const n = Math.min(h.baris.length, 100);
+      const n = Math.min(baris.length, 100);
       for (let i = 0; i < n; i++) {
-        const s = nilaiTampil(h.baris[i][k.key], k.jenis);
+        const s = nilaiTampil(baris[i][k.key], k.jenis);
         if (s.length > maks) maks = s.length;
       }
       return { wch: Math.max(9, Math.min(42, maks + 2)) };
@@ -806,7 +884,7 @@
     beriGaya(ws, rHead, 0, rHead, lebar - 1, gayaKepala());
 
     // gaya data + format angka
-    const rDataAkhir = barisPertama + h.baris.length - 1;
+    const rDataAkhir = barisPertama + baris.length - 1;
     for (let r = barisPertama; r <= rDataAkhir; r++) {
       for (let c = 0; c < lebar; c++) {
         const k = kolom[c];
@@ -907,6 +985,12 @@
   $('#pakaiTotal').addEventListener('change', () => {
     const data = state.hasil[state.aktif];
     if (data) gambarTabel(data);
+  });
+  ['#pakaiHitung', '#jasaBiro'].forEach(sel => {
+    $(sel).addEventListener('input', () => {
+      const data = state.hasil[state.aktif];
+      if (data) tampilkan();
+    });
   });
 
   $('#contoh').addEventListener('click', () => {
