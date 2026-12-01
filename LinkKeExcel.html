@@ -172,7 +172,7 @@
       </div>
       <p class="hint" id="hintHitung" hidden>
         Admin PNBP = Jasa − Jasa Biro · PPH = 2% × Jasa Biro ·
-        Kurang Bayar = Notis + Anotis + STCK + BPKB + Admin PNBP + Jasa Biro − PPH
+        Kurang Bayar = Notis + Anotis + STCK + BPKB + Rekom Polda + Admin PNBP + Jasa Biro − PPH
       </p>
       <div class="peringatan" id="peringatan" hidden></div>
       <div class="tabel-wrap" id="tabelWrap"></div>
@@ -552,7 +552,8 @@
     const baris = data.baris.map(row => {
       const admin = ambil(row, 'jasa') - jasaBiro;
       const kurang = ambil(row, 'notis') + ambil(row, 'anotis') +
-        ambil(row, 'stck') + ambil(row, 'bpkb') + admin + jasaBiro - pph;
+        ambil(row, 'stck') + ambil(row, 'bpkb') + ambil(row, 'rekom_polda') +
+        admin + jasaBiro - pph;
       const o = Object.assign({}, row);
       o.jasa_biro = jasaBiro;
       o.admin_pnbp = admin;

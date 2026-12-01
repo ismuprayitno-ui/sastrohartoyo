@@ -65,7 +65,7 @@ halaman otomatis menambahkan empat kolom hitung:
 | Jasa Biro | nilai default **150.000**, bisa diubah di kotak **Jasa biro** |
 | Admin PNBP | `Jasa − Jasa Biro` |
 | PPH | `2% × Jasa Biro` (positif, mengurangi tagihan) |
-| Kurang Bayar | `Notis + Anotis + STCK + BPKB + Admin PNBP + Jasa Biro − PPH` |
+| Kurang Bayar | `Notis + Anotis + STCK + BPKB + Rekom Polda + Admin PNBP + Jasa Biro − PPH` |
 
 Centang/hapus **Kolom hitung** untuk menyalakan atau mematikan kolom tambahan ini.
 Kolom tidak ditambahkan pada data yang sudah punya kolom `jasa_biro`/`kurang_bayar`
