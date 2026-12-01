@@ -11,14 +11,56 @@ cetak PDF dan unduh Excel.
 | `RekapWuling-LAMA.html` | Halaman rekap (tampilan lama), tombol detail → `Lampiran-V2.html` |
 | `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
 | `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
+| `PdfKeExcel.html` | Halaman **PDF → Excel**: unggah PDF rekap/lampiran (termasuk hasil scan/gambar), periksa tabel, unduh Excel |
+| `js/pdf.min.js`, `js/pdf.worker.min.js` | Library PDF.js offline untuk membaca PDF di `PdfKeExcel.html` |
+| `js/ocr/` | Aset OCR browser (tesseract.js) sebagai cadangan bila server lokal tidak tersedia |
 | `js/html2pdf.bundle.min.js` | Library PDF offline |
 | `js/xlsx.bundle.js` | Library Excel (xlsx-js-style 1.2.0) — wajib untuk tombol Unduh Excel |
-| `jalankan-lokal.py` | Server lokal + proxy data ke `13.67.47.76` |
+| `jalankan-lokal.py` | Server lokal + proxy data ke `13.67.47.76` + endpoint OCR (`/ocr`) |
 | `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
 | `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
+| `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
 | `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
 | `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
+
+## PDF → Excel
+
+`PdfKeExcel.html` mengubah PDF rekap/lampiran Wuling (termasuk PDF yang isinya hanya
+gambar hasil scan) menjadi tabel yang bisa diunduh sebagai Excel asli. Satu unggahan
+bisa berisi banyak file sekaligus; hasil Excel berisi satu sheet per file.
+
+### Menyiapkan OCR (sekali saja)
+
+```bat
+pip install easyocr
+```
+
+Model OCR diunduh otomatis saat pertama kali dipakai (butuh internet sekali).
+Setelah itu semuanya berjalan offline di komputer sendiri.
+
+### Menjalankan
+
+```bat
+Jalankan-PdfKeExcel.bat
+```
+
+atau manual:
+
+```bash
+python jalankan-lokal.py --page PdfKeExcel.html --port 8080
+```
+
+Lalu buka `http://127.0.0.1:8080/PdfKeExcel.html`.
+
+1. Tarik satu atau beberapa PDF rekap/lampiran ke area unggah.
+2. Tunggu sampai muncul tabel. Sel **kuning** = OCR kurang yakin, sel **merah** =
+   hasil hitung tidak cocok. Klik sel untuk memperbaiki.
+3. Klik **Unduh Excel (semua file)**.
+
+Tanpa server lokal, halaman tetap bisa dibuka (mis. lewat `file://`) dan memakai OCR
+browser (`js/ocr/`), tetapi akurasinya lebih rendah. Untuk hasil terbaik, pakai
+`Jalankan-PdfKeExcel.bat`.
 
 ## Cara menjalankan
 
@@ -47,6 +89,16 @@ Butuh Python dan akses jaringan ke `13.67.47.76`.
   `#,##0.00` sehingga bisa langsung di-SUM. Bila `js/xlsx.bundle.js` tidak ada,
   tombol otomatis menghasilkan CSV.
 - **PDF** A4 landscape lewat `html2pdf` (fallback ke dialog cetak browser).
+- **PDF → Excel** (`PdfKeExcel.html`): banyak PDF sekaligus, OCR server lokal
+  (easyocr) atau browser (cadangan), pratinjau tabel yang bisa diperbaiki, lalu
+  unduh satu workbook dengan satu sheet per file.
+
+## Endpoint OCR
+
+```
+POST /ocr        {"image": "data:image/png;base64,..."}  → {"ok": true, "words": [...]}
+GET  /ocr/cek    → status mesin OCR
+```
 
 ## Endpoint data
 

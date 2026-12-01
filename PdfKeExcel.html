@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF ke Excel — Rekap Wuling</title>
+<style>
+  :root {
+    --biru: #0b57d0;
+    --biru-gelap: #1f4e79;
+    --hijau: #217346;
+    --merah: #b3261e;
+    --kuning: #fff4ce;
+    --abu: #f2f2f2;
+    --garis: #d0d7de;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #202124;
+    background: #f6f8fa;
+  }
+  header {
+    background: var(--biru-gelap);
+    color: #fff;
+    padding: 18px 24px 16px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  header p { margin: 0; font-size: 13px; opacity: .85; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+
+  .panel {
+    background: #fff;
+    border: 1px solid var(--garis);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .drop {
+    border: 2px dashed #9db4c8;
+    border-radius: 10px;
+    padding: 26px 18px;
+    text-align: center;
+    background: #fbfdff;
+    transition: background .15s, border-color .15s;
+  }
+  .drop.aktif { background: #eaf3ff; border-color: var(--biru); }
+  .drop p { margin: 6px 0; }
+  .drop .kecil { font-size: 12px; color: #5f6368; }
+  button {
+    font: inherit;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    background: #eef1f4;
+  }
+  button:hover { background: #e2e7ec; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.utama { background: var(--biru); color: #fff; }
+  button.utama:hover { background: #0848ac; }
+  button.excel { background: var(--hijau); color: #fff; }
+  button.excel:hover { background: #1a5c38; }
+  button.bahaya { background: #fdecea; color: var(--merah); }
+
+  .baris-tombol { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #1e7e34; }
+  .status.err { color: var(--merah); }
+  .progress { height: 8px; background: #e6eaee; border-radius: 99px; overflow: hidden; margin-top: 8px; display: none; }
+  .progress.tampil { display: block; }
+  .progress > div { height: 100%; width: 0; background: var(--biru); transition: width .2s; }
+
+  .opsi { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 14px; font-size: 13px; }
+  .opsi label { display: flex; gap: 6px; align-items: center; }
+  .lencana {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; background: #e8f0fe; color: #174ea6;
+  }
+  .lencana.hijau { background: #e6f4ea; color: #1e7e34; }
+  .lencana.merah { background: #fdecea; color: var(--merah); }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tabs button { padding: 6px 12px; font-size: 13px; background: #eef1f4; }
+  .tabs button.aktif { background: var(--biru-gelap); color: #fff; }
+
+  .toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; margin-bottom: 10px;
+  }
+  .toolbar .kiri { font-size: 13px; color: #444; }
+
+  .peringatan {
+    background: var(--kuning);
+    border: 1px solid #e6d48a;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .peringatan ul { margin: 6px 0 0 18px; padding: 0; }
+  .peringatan li { margin: 2px 0; }
+
+  .tabel-wrap { overflow: auto; border: 1px solid var(--garis); border-radius: 8px; background: #fff; max-height: 70vh; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border: 1px solid var(--garis); padding: 0; }
+  th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--biru-gelap); color: #fff;
+    padding: 8px 6px; font-weight: 600; white-space: nowrap;
+  }
+  th.nomor { width: 46px; }
+  td input, td textarea {
+    width: 100%; border: 0; padding: 7px 6px; font: inherit; background: transparent;
+    color: inherit; min-width: 90px;
+  }
+  td textarea { resize: vertical; min-height: 30px; line-height: 1.3; display: block; }
+  td.uang input { text-align: right; }
+  td input:focus, td textarea:focus { outline: 2px solid var(--biru); outline-offset: -2px; background: #fff; }
+  td.ragu { background: #fff8e1; }
+  td.salah { background: #fdecea; }
+  td.hapus { width: 34px; text-align: center; }
+  td.hapus button { padding: 2px 6px; background: transparent; color: var(--merah); font-size: 14px; }
+  tr.total td { background: var(--abu); font-weight: 700; }
+  tr.total td input { font-weight: 700; }
+  tfoot td { background: var(--abu); font-weight: 700; padding: 8px 6px; }
+
+  .kosong { padding: 26px; text-align: center; color: #5f6368; font-size: 13px; }
+  footer { font-size: 12px; color: #5f6368; text-align: center; padding: 10px 0 0; }
+  .hint { font-size: 12px; color: #5f6368; }
+  code { background: #f1f3f4; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PDF → Excel</h1>
+  <p>Unggah PDF rekap / lampiran Wuling, periksa tabelnya, lalu unduh sebagai Excel.</p>
+</header>
+
+<div class="wrap">
+
+  <section class="panel">
+    <div class="drop" id="drop">
+      <p><strong>Tarik file PDF ke sini</strong></p>
+      <p><button type="button" id="pilih">Pilih PDF…</button></p>
+      <p class="kecil">Bisa beberapa file sekaligus. PDF hasil ekspor (berupa gambar) juga didukung.</p>
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    </div>
+
+    <div class="opsi">
+      <span>Mesin OCR: <span class="lencana" id="lencanaMesin">memeriksa…</span></span>
+      <label><input type="checkbox" id="pakaiServer" checked> Pakai server lokal (paling akurat)</label>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="progress" id="progress"><div></div></div>
+  </section>
+
+  <section id="hasilBox" hidden>
+    <div class="tabs" id="tabs"></div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <div class="kiri" id="ringkas"></div>
+        <div class="baris-tombol">
+          <button type="button" class="utama" id="unduh" disabled>Unduh Excel (semua file)</button>
+          <button type="button" id="bersih">Bersihkan</button>
+        </div>
+      </div>
+      <div class="peringatan" id="peringatan" hidden></div>
+      <div class="tabel-wrap" id="tabelWrap"></div>
+      <p class="hint" style="margin:10px 0 0">
+        Sel kuning = OCR kurang yakin, merah = hasil hitung tidak cocok. Klik sel untuk memperbaiki.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Semua proses berjalan di komputer ini. File PDF tidak dikirim ke internet.
+  </footer>
+</div>
+
+<script src="js/pdf.min.js"></script>
+<script src="js/xlsx.bundle.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  // Utilitas
+  // ============================================================
+  const $ = (s, el) => (el || document).querySelector(s);
+  const elStatus = $('#status'), elProgress = $('#progress'), elBar = $('#progress > div');
+
+  function status(teks, jenis) {
+    elStatus.textContent = teks || '';
+    elStatus.className = 'status' + (jenis ? ' ' + jenis : '');
+  }
+  function progres(persen) {
+    if (persen === null) { elProgress.classList.remove('tampil'); return; }
+    elProgress.classList.add('tampil');
+    elBar.style.width = Math.max(0, Math.min(100, persen)) + '%';
+  }
+  const tunggu = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // #.###,##
+  function fmtUang(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '';
+    const neg = n < 0;
+    const bagian = Math.abs(n).toFixed(2).split('.');
+    bagian[0] = bagian[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (neg ? '-' : '') + bagian[0] + ',' + bagian[1];
+  }
+  function fmtBulat(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '';
+    return String(Math.round(n));
+  }
+
+  const norm = (s) => String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+
+  function kemiripan(a, b) {
+    const x = norm(a), y = norm(b);
+    if (!x || !y) return 0;
+    if (x === y) return 1;
+    const dasar = 1 - lev(x, y) / Math.max(x.length, y.length);
+    // bonus kalau semua kata pada salah satu label muncul di label lain
+    const kx = new Set(x.split(' ')), ky = new Set(y.split(' '));
+    let sama = 0;
+    kx.forEach(k => { if (ky.has(k)) sama++; });
+    const cakupan = sama / Math.max(kx.size, ky.size);
+    return Math.max(dasar, cakupan * 0.95);
+  }
+
+  function rapikanTeks(s) {
+    return String(s || '')
+      .split('\n')
+      .map(baris => baris
+        .replace(/[—–_~|]+/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/^[\s:;,.=]+|[\s:;,.=]+$/g, ''))
+      .filter(b => b.trim() !== '')
+      .join('\n');
+  }
+
+  // Gabungkan teks tanpa mengulang baris yang sudah ada.
+  function tambahTeks(lama, baru) {
+    if (!lama) return baru || '';
+    if (!baru) return lama;
+    const ada = new Set(String(lama).split('\n').map(s => norm(s)).filter(Boolean));
+    const tambah = String(baru).split('\n')
+      .filter(s => s.trim() && !ada.has(norm(s)));
+    return tambah.length ? lama + '\n' + tambah.join('\n') : lama;
+  }
+
+  // Mengubah teks angka (format Indonesia / Inggris) menjadi number
+  function keAngka(teks) {
+    if (teks === null || teks === undefined) return null;
+    let s = String(teks).trim();
+    if (!s) return null;
+    s = s.replace(/rp\.?/gi, '').replace(/\s/g, '');
+    s = s.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+    s = s.replace(/[^0-9,.\-]/g, '');
+    if (!s || !/[0-9]/.test(s)) return null;
+
+    const neg = s.startsWith('-');
+    s = s.replace(/-/g, '');
+
+    const titik = (s.match(/\./g) || []).length;
+    const koma = (s.match(/,/g) || []).length;
+    let desimal = null;
+
+    if (titik && koma) {
+      desimal = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+    } else if (koma === 1) {
+      const belakang = s.split(',')[1];
+      if (belakang && belakang.length !== 3) desimal = ',';
+    } else if (titik === 1) {
+      const belakang = s.split('.')[1];
+      if (belakang && belakang.length !== 3) desimal = '.';
+    }
+
+    if (desimal) {
+      const i = s.lastIndexOf(desimal);
+      const bulat = s.slice(0, i).replace(/[.,]/g, '');
+      const pecahan = s.slice(i + 1).replace(/[.,]/g, '').slice(0, 2);
+      s = bulat + (pecahan ? '.' + pecahan : '');
+    } else {
+      s = s.replace(/[.,]/g, '');
+    }
+
+    const n = parseFloat(s);
+    if (!isFinite(n)) return null;
+    return neg ? -n : n;
+  }
+
+  // ============================================================
+  // Skema kolom
+  // ============================================================
+  const UANG = 'uang', BULAT = 'bulat', TEKS = 'teks';
+
+  const SKEMA = {
+    rekap: [
+      { nama: 'No', kunci: 'no', jenis: BULAT },
+      { nama: 'Nama Cabang', kunci: 'cabang', jenis: TEKS },
+      { nama: 'No. Tagihan', kunci: 'tagihan', jenis: TEKS },
+      { nama: 'Biro Jasa', kunci: 'biro', jenis: TEKS },
+      { nama: 'Rekening', kunci: 'rekening', jenis: TEKS },
+      { nama: 'Unit', kunci: 'unit', jenis: BULAT },
+      { nama: 'Notice', kunci: 'notice', jenis: UANG },
+      { nama: 'Jasa Biro', kunci: 'jasa', jenis: UANG },
+      { nama: 'PPH', kunci: 'pph', jenis: UANG },
+      { nama: 'Kurang Bayar', kunci: 'kurang', jenis: UANG }
+    ],
+    lampiran: [
+      { nama: 'No', kunci: 'no', jenis: BULAT },
+      { nama: 'No. Surat Tugas', kunci: 'surat', jenis: TEKS },
+      { nama: 'SPK', kunci: 'spk', jenis: TEKS },
+      { nama: 'Nama', kunci: 'nama', jenis: TEKS },
+      { nama: 'No. Rangka', kunci: 'rangka', jenis: TEKS },
+      { nama: 'STNK', kunci: 'stnk', jenis: UANG },
+      { nama: 'PROG', kunci: 'prog', jenis: UANG },
+      { nama: 'BPKB+STCK+TCKB', kunci: 'bpkb', jenis: UANG },
+      { nama: 'LAIN-LAIN', kunci: 'lain', jenis: UANG },
+      { nama: 'Adm PNBP', kunci: 'adm', jenis: UANG },
+      { nama: 'Jasa Biro', kunci: 'jasa', jenis: UANG },
+      { nama: 'PPH', kunci: 'pph', jenis: UANG },
+      { nama: 'Jumlah Tagih', kunci: 'tagih', jenis: UANG },
+      { nama: 'Provinsi', kunci: 'provinsi', jenis: TEKS },
+      { nama: 'Request', kunci: 'request', jenis: TEKS },
+      { nama: 'Tipe', kunci: 'tipe', jenis: TEKS }
+    ]
+  };
+
+  const SINONIM = [
+    [/^no$/, 'No'],
+    [/nama cabang|cabang/, 'Nama Cabang'],
+    [/no tagihan|nomor tagihan|tagihan/, 'No. Tagihan'],
+    [/biro jasa/, 'Biro Jasa'],
+    [/rekening|no rek/, 'Rekening'],
+    [/^unit$|unit/, 'Unit'],
+    [/notice|penggantian/, 'Notice'],
+    [/jasa biro/, 'Jasa Biro'],
+    [/^pph$|pph/, 'PPH'],
+    [/kurang bayar/, 'Kurang Bayar'],
+    [/no surat tugas|surat tugas/, 'No. Surat Tugas'],
+    [/^spk$|spk/, 'SPK'],
+    [/^nama$|nama/, 'Nama'],
+    [/no rangka|nomor rangka|rangka/, 'No. Rangka'],
+    [/stnk|snk/, 'STNK'],
+    [/^prog$|prog/, 'PROG'],
+    [/bpkb/, 'BPKB+STCK+TCKB'],
+    [/lain lain|lainnya/, 'LAIN-LAIN'],
+    [/adm pnbp|admin pnbp|pnbp/, 'Adm PNBP'],
+    [/jumlah tagih|total tagih/, 'Jumlah Tagih'],
+    [/provinsi|propinsi/, 'Provinsi'],
+    [/request|permintaan/, 'Request'],
+    [/tipe|type/, 'Tipe']
+  ];
+
+  function cocokkanLabel(label) {
+    const t = norm(label);
+    if (!t) return null;
+    for (const [pola, nama] of SINONIM) if (pola.test(t)) return nama;
+    let terbaik = null, skor = 0;
+    for (const daftar of [SKEMA.rekap, SKEMA.lampiran]) {
+      for (const k of daftar) {
+        const s = kemiripan(label, k.nama);
+        if (s > skor) { skor = s; terbaik = k.nama; }
+      }
+    }
+    return skor >= 0.72 ? terbaik : null;
+  }
+
+  function infoKolom(nama) {
+    for (const daftar of [SKEMA.rekap, SKEMA.lampiran]) {
+      const k = daftar.find(x => x.nama === nama);
+      if (k) return k;
+    }
+    return { nama, kunci: norm(nama).replace(/ /g, '_'), jenis: TEKS };
+  }
+
+  // ============================================================
+  // Deteksi grid tabel
+  // ============================================================
+  function kelompokkan(nilai, batas, minPanjang) {
+    const out = []; let mulai = -1;
+    for (let i = 0; i < nilai.length; i++) {
+      if (nilai[i] >= batas) { if (mulai < 0) mulai = i; }
+      else if (mulai >= 0) {
+        if (i - mulai >= (minPanjang || 1)) out.push({ a: mulai, b: i - 1, t: (mulai + i - 1) / 2 });
+        mulai = -1;
+      }
+    }
+    if (mulai >= 0) out.push({ a: mulai, b: nilai.length - 1, t: (mulai + nilai.length - 1) / 2 });
+    return out;
+  }
+
+  function deteksiGrid(ctx, w, h, tepiAtas) {
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const gelap = new Uint8Array(w * h);
+    let kiri = w, kanan = 0, atas = h, bawah = 0;
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const y = (p / w) | 0, x = p - y * w;
+      const g = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      if (g < 170) {
+        gelap[p] = 1;
+        if (x < kiri) kiri = x;
+        if (x > kanan) kanan = x;
+        if (y < atas) atas = y;
+        if (y > bawah) bawah = y;
+      }
+    }
+    if (kanan <= kiri || bawah <= atas) return null;
+
+    const lebarIsi = kanan - kiri + 1;
+    const fracBaris = new Float32Array(h);
+    for (let y = 0; y < h; y++) {
+      let n = 0; const off = y * w;
+      for (let x = kiri; x <= kanan; x++) n += gelap[off + x];
+      fracBaris[y] = n / lebarIsi;
+    }
+    const H = kelompokkan(fracBaris, 0.75, 1);
+    if (H.length < 2) return null;
+
+    // potongan baris yang terbelah di tepi halaman
+    if (tepiAtas && H[0].a > 6) H.unshift({ a: 0, b: 0, t: 0 });
+    const akhir = H[H.length - 1].b;
+    if (h - akhir > 10) {
+      let ada = false;
+      for (let y = akhir + 3; y < h && !ada; y++) {
+        let n = 0;
+        for (let x = kiri; x <= kanan; x += 2) n += gelap[y * w + x];
+        if (n > (kanan - kiri) * 0.02) ada = true;
+      }
+      if (ada) H.push({ a: h - 1, b: h - 1, t: h - 1 });
+    }
+    if (H.length < 3) return null;
+
+    const top = H[0].a, bottom = H[H.length - 1].b;
+    const fracKolom = new Float32Array(w);
+    for (let x = 0; x < w; x++) {
+      let n = 0;
+      for (let y = top; y <= bottom; y++) n += gelap[y * w + x];
+      fracKolom[x] = n / (bottom - top + 1);
+    }
+    const V = kelompokkan(fracKolom, 0.5, 1);
+    if (V.length < 3) return null;
+
+    return { H, V, isi: { kiri, kanan, atas, bawah }, lebarTabel: V[V.length - 1].t - V[0].t };
+  }
+
+  // ============================================================
+  // OCR
+  // ============================================================
+  let modeServer = false;
+
+  async function cekServer() {
+    const lencana = $('#lencanaMesin');
+    try {
+      const r = await fetch('ocr/cek', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (j.easyocr) {
+        modeServer = true;
+        lencana.textContent = 'server lokal (akurat)';
+        lencana.className = 'lencana hijau';
+        return;
+      }
+      lencana.textContent = 'browser (kurang akurat)';
+      lencana.className = 'lencana merah';
+    } catch (e) {
+      modeServer = false;
+      lencana.textContent = 'browser (kurang akurat)';
+      lencana.className = 'lencana merah';
+      $('#pakaiServer').checked = false;
+      $('#pakaiServer').disabled = true;
+    }
+  }
+
+  function canvasKePng(cv) {
+    return cv.toDataURL('image/png');
+  }
+
+  async function ocrServer(cv, allowlist) {
+    const r = await fetch('ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: canvasKePng(cv), allowlist: allowlist || undefined })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || ('Server OCR membalas HTTP ' + r.status));
+    return j.words || [];
+  }
+
+  let _worker = null;
+  async function ocrBrowser(cv) {
+    if (typeof Tesseract === 'undefined') {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'js/ocr/tesseract.min.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Gagal memuat js/ocr/tesseract.min.js'));
+        document.head.appendChild(s);
+      });
+    }
+    if (!_worker) {
+      _worker = await Tesseract.createWorker('eng', 1, {
+        workerPath: 'js/ocr/worker.min.js',
+        corePath: 'js/ocr',
+        langPath: 'js/ocr',
+        gzip: true
+      });
+      await _worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    }
+    const ret = await _worker.recognize(cv, {}, { blocks: true });
+    const d = ret.data;
+    let kata = d.words;
+    if (!kata && d.blocks) {
+      kata = [];
+      for (const b of d.blocks) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) kata.push(w);
+    }
+    return (kata || []).map(w => ({
+      t: w.text, c: w.confidence / 100,
+      x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1
+    }));
+  }
+
+  // ============================================================
+  // Susun sel dari kata OCR
+  // ============================================================
+  function gabungKata(kata) {
+    if (!kata.length) return { teks: '', yakin: 0 };
+    const tinggi = kata.reduce((s, k) => s + (k.y1 - k.y0), 0) / kata.length;
+    kata.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
+    let out = kata[0].t, prev = kata[0], yakin = kata[0].c;
+    for (let i = 1; i < kata.length; i++) {
+      const k = kata[i];
+      if (Math.abs(k.y0 - prev.y0) < tinggi * 0.6) {
+        out += (k.x0 - prev.x1 > tinggi * 0.22 ? ' ' : '') + k.t;
+      } else {
+        out += '\n' + k.t;
+      }
+      prev = k;
+      yakin = Math.min(yakin, k.c);
+    }
+    return { teks: rapikanTeks(out), yakin: kata.length ? yakin : 0 };
+  }
+
+  function susunTabel(grid, kata, ofsetX, ofsetY) {
+    const H = grid.H, V = grid.V;
+    const xs = V.map(v => v.t - ofsetX);
+    const baris = [];
+
+    for (let r = 0; r < H.length - 1; r++) {
+      const y0 = H[r].b - ofsetY + 1, y1 = H[r + 1].a - ofsetY - 1;
+      if (y1 - y0 < 4) { baris.push(xs.slice(0, -1).map(() => ({ teks: '', yakin: 0 }))); continue; }
+      const sel = xs.slice(0, -1).map(() => []);
+      for (const w of kata) {
+        const cy = (w.y0 + w.y1) / 2 - ofsetY;
+        if (cy < y0 || cy > y1) continue;
+        // pilih kolom dengan tumpang-tindih horizontal terbesar
+        let ci = -1, terbaik = 0;
+        for (let c = 0; c < xs.length - 1; c++) {
+          const kiri = Math.max(w.x0 - ofsetX, xs[c]);
+          const kanan = Math.min(w.x1 - ofsetX, xs[c + 1]);
+          const tumpang = kanan - kiri;
+          if (tumpang > terbaik) { terbaik = tumpang; ci = c; }
+        }
+        if (ci < 0) {
+          // fallback: kolom terdekat dari titik tengah kata
+          const cx = (w.x0 + w.x1) / 2 - ofsetX;
+          let jarak = Infinity;
+          for (let c = 0; c < xs.length - 1; c++) {
+            const d = Math.abs(cx - (xs[c] + xs[c + 1]) / 2);
+            if (d < jarak) { jarak = d; ci = c; }
+          }
+        }
+        if (ci >= 0) sel[ci].push(w);
+      }
+      baris.push(sel.map(gabungKata));
+    }
+    return baris;
+  }
+
+  // ============================================================
+  // Parsing hasil per halaman
+  // ============================================================
+
+  async function perbaikiSelKosong(halaman, potong, grid, ofsetX, ofsetY) {
+    if (!modeServer) return;
+    const kolom = halaman.kolom;
+    const daftar = halaman.data.concat(halaman.total ? [halaman.total] : []);
+    for (const row of daftar) {
+      const r = row.fisik;
+      if (r === undefined || r === null) continue;
+      for (let ci = 0; ci < kolom.length; ci++) {
+        if (kolom[ci].jenis === TEKS) continue;
+        if (row[ci] && row[ci].teks) continue;
+        const xA = grid.V[ci].b - ofsetX + 3;
+        const xB = grid.V[ci + 1].a - ofsetX - 3;
+        const yA = grid.H[r].b - ofsetY + 3;
+        const yB = grid.H[r + 1].a - ofsetY - 3;
+        if (xB - xA < 10 || yB - yA < 10) continue;
+        const c = document.createElement('canvas');
+        c.width = Math.round(xB - xA);
+        c.height = Math.round(yB - yA);
+        c.getContext('2d').drawImage(potong, xA, yA, c.width, c.height, 0, 0, c.width, c.height);
+        const c2 = document.createElement('canvas');
+        c2.width = c.width * 3;
+        c2.height = c.height * 3;
+        const ctx2 = c2.getContext('2d');
+        ctx2.imageSmoothingEnabled = true;
+        ctx2.imageSmoothingQuality = 'high';
+        ctx2.drawImage(c, 0, 0, c2.width, c2.height);
+        let kata = [];
+        try {
+          kata = await ocrServer(c2, '0123456789.,-');
+        } catch (e) {
+          continue;
+        }
+        const teks = kata.map(k => k.t).join(' ').trim();
+        if (!teks || !/[0-9]/.test(teks)) continue;
+        const yakin = Math.min.apply(null, kata.map(k => k.c));
+        if (yakin < 0.45) continue;
+        row[ci] = { teks, yakin };
+      }
+    }
+  }
+
+  function isTotal(teks) {
+    const t = norm(teks);
+    if (!t) return false;
+    if (/^(grand\s*)?total$/.test(t)) return true;
+    if (/\bjumlah\b/.test(t)) return kemiripan(t, 'jumlah total') >= 0.7 || /jumlah\s*t\w*l/.test(t);
+    return /\btotal\b/.test(t) && t.length <= 20;
+  }
+
+  function cocokHeaderSel(sel) {
+    const teks = (sel && sel.teks) || '';
+    const lines = teks.split('\n').map(s => s.trim()).filter(Boolean);
+    for (const l of lines) if (cocokkanLabel(l)) return true;
+    return lines.length > 1 && !!cocokkanLabel(lines.join(' '));
+  }
+
+  function skorHeader(row) {
+    let cocok = 0, isi = 0;
+    row.forEach(sel => {
+      if (!sel || !sel.teks) return;
+      isi++;
+      if (cocokHeaderSel(sel)) cocok++;
+    });
+    return { cocok, isi, rasio: isi ? cocok / isi : 0 };
+  }
+
+  function labelUntukSel(sel) {
+    const lines = ((sel && sel.teks) || '').split('\n').map(s => s.trim()).filter(Boolean);
+    for (const l of lines) if (cocokkanLabel(l)) return l;
+    const gab = lines.join(' ');
+    if (lines.length > 1 && cocokkanLabel(gab)) return gab;
+    return lines.length ? lines[lines.length - 1] : '';
+  }
+
+  function parseHalaman(baris, kataAtas) {
+    if (!baris.length) return null;
+
+    // cari baris judul kolom (bisa di mana saja, mis. header cetak berulang)
+    const nilaiHeader = (row) => {
+      const s = skorHeader(row);
+      const layak = s.cocok >= 3 && (s.rasio >= 0.5 || s.cocok >= 4);
+      return layak ? s : null;
+    };
+    let hIdx = -1, rasioTerbaik = 0, cocokTerbaik = 0;
+    baris.forEach((row, i) => {
+      const s = nilaiHeader(row);
+      if (!s) return;
+      if (s.rasio > rasioTerbaik || (s.rasio === rasioTerbaik && s.cocok > cocokTerbaik)) {
+        rasioTerbaik = s.rasio;
+        cocokTerbaik = s.cocok;
+        hIdx = i;
+      }
+    });
+
+    let kolom = [];
+    if (hIdx >= 0) {
+      kolom = baris[hIdx].map((sel, i) => {
+        const l = labelUntukSel(sel);
+        const nama = cocokkanLabel(l) || (l ? l : 'Kolom ' + (i + 1));
+        return Object.assign({}, infoKolom(nama), { labelAsli: l, indeks: i });
+      });
+    }
+
+    const adaKurang = kolom.some(k => k.kunci === 'kurang');
+    const adaTagih = kolom.some(k => k.kunci === 'tagih');
+    const jenis = adaKurang ? 'rekap' : (adaTagih ? 'lampiran' : 'umum');
+
+    let data = [];
+    for (let r = 0; r < baris.length; r++) {
+      if (r === hIdx) continue;
+      const row = baris[r];
+      if (row.every(s => !s.teks)) continue;
+      if (nilaiHeader(row)) continue; // judul kolom berulang
+      row.fisik = r;
+      data.push(row);
+    }
+
+    // baris lanjutan (mis. nama provinsi & tipe kendaraan di bawah nomor)
+    const iNo = kolom.findIndex(k => k.kunci === 'no');
+    if (iNo >= 0) {
+      const gabung = [];
+      for (const row of data) {
+        const teks = row.map(s => s.teks);
+        const isi = teks.filter(Boolean).length;
+        const adaAngka = row.some((s, i) => s.teks && kolom[i] && kolom[i].jenis !== TEKS);
+        const lanjutan = gabung.length && !teks[iNo] && isi <= 3 && !adaAngka &&
+          !teks.some(t => isTotal(t));
+        if (lanjutan) {
+          const prev = gabung[gabung.length - 1];
+          row.forEach((s, i) => {
+            if (!s.teks) return;
+            if (prev[i].teks) prev[i].teks = tambahTeks(prev[i].teks, s.teks);
+            else prev[i] = { teks: s.teks, yakin: s.yakin };
+          });
+        } else {
+          gabung.push(row);
+        }
+      }
+      data = gabung;
+    }
+
+    let total = null;
+    if (data.length) {
+      const akhir = data[data.length - 1];
+      const iLabel = akhir.findIndex(s => isTotal(s.teks));
+      if (iLabel >= 0) {
+        total = data.pop();
+        total.labelIndeks = iLabel;
+      }
+    }
+
+    return { jenis, kolom, data, total, judul: judulDari(kataAtas), info: infoDari(kataAtas), hIdx };
+  }
+
+  function judulDari(kataAtas) {
+    if (!kataAtas || !kataAtas.length) return '';
+    const baris = kelompokBaris(kataAtas);
+    return baris.length ? baris[0].teks : '';
+  }
+
+  const POLA_INFO = [
+    [/^no\.?\s*:?\s*tagihan\s*[:=\s]*(.+)$/i, 'No. Tagihan'],
+    [/^periode\s*[:=\s]*(.+)$/i, 'Periode'],
+    [/^pelanggan\s*[:=\s]*(.+)$/i, 'Pelanggan'],
+    [/^tanggal\s*[:=\s]*(.+)$/i, 'Tanggal'],
+    [/^alamat\s*[:=\s]*(.+)$/i, 'Alamat'],
+    [/^nama\s*[:=\s]*(.+)$/i, 'Nama']
+  ];
+
+  function infoDari(kataAtas) {
+    if (!kataAtas || !kataAtas.length) return [];
+    const baris = kelompokBaris(kataAtas).slice(1);
+    const info = [];
+    for (const b of baris) {
+      const t = b.teks.replace(/\s+/g, ' ').trim();
+      if (!t) continue;
+      let hasil = null;
+      for (const [pola, label] of POLA_INFO) {
+        const m = t.match(pola);
+        if (m) { hasil = { label, nilai: m[1].trim() }; break; }
+      }
+      if (!hasil) {
+        const m = t.match(/^([^:]{2,30}?)\s*:\s*(.+)$/);
+        if (m) hasil = { label: m[1].trim(), nilai: m[2].trim() };
+      }
+      info.push(hasil || { label: '', nilai: t });
+    }
+    return info;
+  }
+
+  function kelompokBaris(kata) {
+    if (!kata.length) return [];
+    const tinggi = kata.reduce((s, k) => s + (k.y1 - k.y0), 0) / kata.length;
+    const urut = kata.slice().sort((a, b) => a.y0 - b.y0);
+    const out = [];
+    let kini = null;
+    for (const k of urut) {
+      if (!kini || Math.abs(k.y0 - kini.y) > tinggi * 0.7) {
+        kini = { y: k.y0, kata: [k] };
+        out.push(kini);
+      } else kini.kata.push(k);
+    }
+    return out.map(g => {
+      g.kata.sort((a, b) => a.x0 - b.x0);
+      let teks = g.kata[0].t, prev = g.kata[0];
+      for (let i = 1; i < g.kata.length; i++) {
+        const k = g.kata[i];
+        teks += (k.x0 - prev.x1 > tinggi * 0.5 ? ' ' : '') + k.t;
+        prev = k;
+      }
+      return { y: g.y, teks: rapikanTeks(teks) };
+    }).filter(b => b.teks);
+  }
+
+  // ============================================================
+  // Nilai & validasi
+  // ============================================================
+  function nilaiBaris(baris, kolom) {
+    return kolom.map((k, i) => {
+      const teks = (baris[i] && baris[i].teks) || '';
+      if (k.jenis === TEKS) return teks;
+      const n = keAngka(teks);
+      return n;
+    });
+  }
+
+  function cariKolom(kolom, kunci) {
+    return kolom.findIndex(k => k.kunci === kunci);
+  }
+
+  function digitSama(a, b) {
+    const da = String(Math.abs(Math.round(a || 0))).split('').sort().join('');
+    const db = String(Math.abs(Math.round(b || 0))).split('').sort().join('');
+    return da !== '' && da === db;
+  }
+
+  // Perbaiki angka yang hanya salah posisi pemisah ribuan (digitnya sama).
+  function koreksiChecksum(tabel) {
+    const kolom = tabel.kolom;
+    const iKurang = cariKolom(kolom, 'kurang');
+    const iNotice = cariKolom(kolom, 'notice');
+    const iJasa = cariKolom(kolom, 'jasa');
+    const iPph = cariKolom(kolom, 'pph');
+    const iTagih = cariKolom(kolom, 'tagih');
+
+    if (tabel.jenis === 'rekap' && iKurang >= 0 && iNotice >= 0 && iJasa >= 0 && iPph >= 0) {
+      tabel.baris.forEach(row => {
+        const v = row.nilai;
+        const harus = (v[iNotice] || 0) + (v[iJasa] || 0) - (v[iPph] || 0);
+        if (Math.abs(harus - (v[iKurang] || 0)) > 1 && digitSama(harus, v[iKurang])) {
+          row.nilai[iKurang] = harus;
+          row.sel[iKurang] = fmtUang(harus);
+          row.yakin[iKurang] = 0.5;
+        }
+      });
+    }
+
+    if (tabel.jenis === 'lampiran' && iTagih >= 0 && iJasa >= 0 && iPph >= 0) {
+      const iNotis = ['stnk', 'prog', 'bpkb', 'lain', 'adm'].map(k => cariKolom(kolom, k)).filter(i => i >= 0);
+      tabel.baris.forEach(row => {
+        const v = row.nilai;
+        let notis = 0, ada = false;
+        iNotis.forEach(i => { if (typeof v[i] === 'number') { notis += v[i]; ada = true; } });
+        if (!ada) return;
+        const harus = notis + (v[iJasa] || 0) - (v[iPph] || 0);
+        if (Math.abs(harus - (v[iTagih] || 0)) > 1 && digitSama(harus, v[iTagih])) {
+          row.nilai[iTagih] = harus;
+          row.sel[iTagih] = fmtUang(harus);
+          row.yakin[iTagih] = 0.5;
+        }
+      });
+    }
+  }
+
+  // Baris yang terpotong antarhalaman: lengkapi angkanya dari baris total.
+  function lengkapiDariTotal(tabel) {
+    if (!tabel.total || !tabel.total.nilai) return;
+    const potong = tabel.baris.filter(r => r.potong);
+    if (potong.length !== 1) return;
+    const target = potong[0];
+    let ada = false;
+    tabel.kolom.forEach((k, i) => {
+      if (k.jenis === TEKS || k.kunci === 'no') return;
+      const total = tabel.total.nilai[i];
+      if (typeof total !== 'number' || !isFinite(total)) return;
+      let lain = 0;
+      tabel.baris.forEach(r => { if (r !== target) lain += (r.nilai[i] || 0); });
+      const sisa = total - lain;
+      if (sisa < 0 || Math.abs(sisa - Math.round(sisa)) > 0.5) return;
+      if (sisa % 100 !== 0) return;
+      if (Math.abs(sisa - (target.nilai[i] || 0)) <= 1) return;
+      target.nilai[i] = sisa;
+      target.sel[i] = fmtUang(sisa);
+      target.yakin[i] = 0.5;
+      ada = true;
+    });
+    if (ada) {
+      tabel.peringatan.push('Baris ' + (tabel.baris.indexOf(target) + 1) +
+        ': angka yang terpotong antarhalaman dilengkapi dari baris total. Periksa kembali.');
+    }
+  }
+
+  function validasi(tabel) {
+    const pesan = [];
+    const kolom = tabel.kolom;
+    const iKurang = cariKolom(kolom, 'kurang');
+    const iNotice = cariKolom(kolom, 'notice');
+    const iJasa = cariKolom(kolom, 'jasa');
+    const iPph = cariKolom(kolom, 'pph');
+    const iTagih = cariKolom(kolom, 'tagih');
+    const iNotis = ['stnk', 'prog', 'bpkb', 'lain', 'adm'].map(k => cariKolom(kolom, k));
+
+    tabel.baris.forEach((row, idx) => {
+      const v = row.nilai;
+      if (tabel.jenis === 'rekap' && iKurang >= 0 && iNotice >= 0 && iJasa >= 0 && iPph >= 0) {
+        const harus = (v[iNotice] || 0) + (v[iJasa] || 0) - (v[iPph] || 0);
+        if (Math.abs(harus - (v[iKurang] || 0)) > 1) {
+          pesan.push('Baris ' + (idx + 1) + ': Kurang Bayar ' + fmtUang(v[iKurang]) +
+            ' seharusnya ' + fmtUang(harus) + '.');
+          row.salah = row.salah || [];
+          row.salah[iKurang] = true;
+        }
+      }
+      if (tabel.jenis === 'lampiran' && iTagih >= 0 && iJasa >= 0 && iPph >= 0) {
+        let notis = 0;
+        iNotis.forEach(i => { if (i >= 0) notis += (v[i] || 0); });
+        if (iNotis.every(i => i < 0)) notis = null;
+        if (notis !== null) {
+          const harus = notis + (v[iJasa] || 0) - (v[iPph] || 0);
+          if (Math.abs(harus - (v[iTagih] || 0)) > 1) {
+            pesan.push('Baris ' + (idx + 1) + ': Jumlah Tagih ' + fmtUang(v[iTagih]) +
+              ' seharusnya ' + fmtUang(harus) + '.');
+            row.salah = row.salah || [];
+            row.salah[iTagih] = true;
+          }
+        }
+      }
+    });
+
+    if (tabel.total) {
+      kolom.forEach((k, i) => {
+        if (k.jenis !== UANG && k.jenis !== BULAT) return;
+        if (k.kunci === 'no') return;
+        let jumlah = 0;
+        tabel.baris.forEach(r => { jumlah += (r.nilai[i] || 0); });
+        const total = tabel.total.nilai[i];
+        if (typeof total === 'number' && Math.abs(jumlah - total) > 1) {
+          pesan.push('Kolom ' + k.nama + ': jumlah baris ' + fmtUang(jumlah) +
+            ' ≠ baris total ' + fmtUang(total) + '.');
+        }
+      });
+    }
+    return pesan;
+  }
+
+  // ============================================================
+  // Proses PDF
+  // ============================================================
+  const state = { berkas: [], aktif: 0, sibuk: false };
+
+  async function bacaPdf(file) {
+    const buf = await file.arrayBuffer();
+    return pdfjsLib.getDocument({ data: buf }).promise;
+  }
+
+  async function prosesBerkas(file, nomor, totalBerkas) {
+    status('Membuka ' + file.name + '…');
+    const pdf = await bacaPdf(file);
+    const hasil = {
+      nama: file.name,
+      sheet: namaSheet(file.name),
+      jenis: 'umum',
+      judul: '',
+      info: [],
+      kolom: [],
+      baris: [],
+      total: null,
+      peringatan: [],
+      halaman: pdf.numPages
+    };
+
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const dasar = ((nomor - 1) + (p - 1) / pdf.numPages) / totalBerkas * 100;
+      status('Memproses ' + file.name + ' — halaman ' + p + ' dari ' + pdf.numPages + '…');
+      progres(dasar + 3);
+
+      const page = await pdf.getPage(p);
+      const vp1 = page.getViewport({ scale: 1 });
+      const skala = Math.max(2, Math.min(5, 3600 / vp1.width));
+      const vp = page.getViewport({ scale: skala });
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width);
+      cv.height = Math.round(vp.height);
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      progres(dasar + 8);
+      const grid = deteksiGrid(ctx, cv.width, cv.height, p > 1);
+      if (!grid) {
+        hasil.peringatan.push('Halaman ' + p + ': tabel tidak terdeteksi, dilewati.');
+        continue;
+      }
+
+      // potong: atas halaman sampai garis bawah tabel, kiri-kanan tabel
+      const x0 = Math.max(0, Math.round(grid.V[0].a) - 6);
+      const x1 = Math.min(cv.width, Math.round(grid.V[grid.V.length - 1].b) + 6);
+      const y0 = 0;
+      const y1 = Math.min(cv.height, Math.round(grid.H[grid.H.length - 1].b) + 6);
+      const potong = document.createElement('canvas');
+      potong.width = x1 - x0;
+      potong.height = y1 - y0;
+      potong.getContext('2d').drawImage(cv, x0, y0, potong.width, potong.height, 0, 0, potong.width, potong.height);
+
+      // OCR
+      const pakaiServer = modeServer && $('#pakaiServer').checked && !$('#pakaiServer').disabled;
+      let kata;
+      if (pakaiServer) {
+        status('Membaca teks dengan server lokal (akurat)… halaman ' + p);
+        progres(dasar + 12);
+        kata = await ocrServer(potong);
+      } else {
+        status('Membaca teks dengan browser (mohon tunggu)… halaman ' + p);
+        progres(dasar + 12);
+        kata = await ocrBrowser(potong);
+      }
+      progres(dasar + 55);
+
+      // kata di atas tabel = judul & info
+      const kataAtas = kata.filter(w => (w.y1 + w.y0) / 2 < grid.H[0].a - y0);
+      const tableKata = kata.filter(w => (w.y1 + w.y0) / 2 >= grid.H[0].a - y0);
+
+      const baris = susunTabel(grid, tableKata, x0, y0);
+      const halaman = parseHalaman(baris, kataAtas);
+      if (!halaman) { hasil.peringatan.push('Halaman ' + p + ': isi tabel kosong.'); continue; }
+
+      if (p > 1 && hasil.kolom.length) {
+        // halaman lanjutan: pakai skema kolom halaman pertama (header bisa terpotong)
+        halaman.kolom = hasil.kolom;
+        halaman.jenis = hasil.jenis;
+      }
+
+      if (pakaiServer) {
+        status('Memeriksa angka yang belum terbaca… halaman ' + p);
+        await perbaikiSelKosong(halaman, potong, grid, x0, y0);
+      }
+
+      if (p === 1) {
+        hasil.jenis = halaman.jenis;
+        hasil.judul = halaman.judul || defaultJudul(halaman.jenis);
+        hasil.info = halaman.info;
+        hasil.kolom = halaman.kolom;
+      } else {
+        // samakan kolom dengan halaman pertama
+        hasil.kolom = samakanKolom(hasil.kolom, halaman.kolom);
+      }
+
+      const dataBaru = halaman.data.map(b => {
+        const nilai = nilaiBaris(b, hasil.kolom);
+        return { sel: hasil.kolom.map((k, i) => (b[i] && b[i].teks) || ''), yakin: hasil.kolom.map((k, i) => (b[i] && b[i].yakin) || 0), nilai };
+      });
+
+      // baris lanjutan yang terpotong di awal halaman berikutnya
+      const iNoHal = cariKolom(hasil.kolom, 'no');
+      if (p > 1 && dataBaru.length && hasil.baris.length && iNoHal >= 0) {
+        const pertama = dataBaru[0];
+        const no = String(pertama.sel[iNoHal] || '').trim();
+        const angka = pertama.sel.filter((t, i) => t && i !== iNoHal && hasil.kolom[i] && hasil.kolom[i].jenis !== TEKS);
+        const semuaNol = angka.every(t => { const v = keAngka(t); return v === null || v === 0; });
+        if (!/^\d{1,3}$/.test(no) && semuaNol) {
+          const sebelumnya = hasil.baris[hasil.baris.length - 1];
+          const adaAngka = angka.length > 0;
+          if (adaAngka) sebelumnya.potong = true;
+          hasil.kolom.forEach((k, i) => {
+            if (!pertama.sel[i]) return;
+            if (k.jenis === TEKS) {
+              sebelumnya.sel[i] = tambahTeks(sebelumnya.sel[i], pertama.sel[i]);
+            } else {
+              if (!sebelumnya.sel[i]) sebelumnya.sel[i] = pertama.sel[i];
+              if (adaAngka) sebelumnya.yakin[i] = Math.min(sebelumnya.yakin[i] || 1, 0.2);
+            }
+            sebelumnya.yakin[i] = Math.min(sebelumnya.yakin[i] || 1, pertama.yakin[i] || 0.2);
+          });
+          sebelumnya.nilai = nilaiBaris(
+            sebelumnya.sel.map(t => ({ teks: t, yakin: 1 })), hasil.kolom);
+          dataBaru.shift();
+        }
+      }
+
+      hasil.baris = hasil.baris.concat(dataBaru);
+
+      if (halaman.total) {
+        const nilai = nilaiBaris(halaman.total, hasil.kolom);
+        hasil.total = { sel: hasil.kolom.map((k, i) => (halaman.total[i] && halaman.total[i].teks) || ''), nilai };
+        hasil.total.labelIndeks = halaman.total.labelIndeks || 0;
+        hasil.total.sel[hasil.total.labelIndeks] = 'Jumlah Total';
+      }
+
+      progres(dasar + 70);
+      await tunggu(10);
+    }
+
+    // hitung kunci yang dipakai untuk validasi
+    normalizeJenis(hasil);
+
+    // nomor urut selalu 1..n untuk rekap/lampiran (nomor asli hanya urutan)
+    const iNo = cariKolom(hasil.kolom, 'no');
+    if (iNo >= 0 && (hasil.jenis === 'rekap' || hasil.jenis === 'lampiran')) {
+      hasil.baris.forEach((row, i) => {
+        row.sel[iNo] = String(i + 1);
+        row.nilai[iNo] = i + 1;
+        row.yakin[iNo] = 1;
+      });
+    }
+
+    lengkapiDariTotal(hasil);
+    koreksiChecksum(hasil);
+
+    hasil.peringatan = hasil.peringatan.concat(validasi(hasil));
+    return hasil;
+  }
+
+  function normalizeJenis(hasil) {
+    const punya = (k) => hasil.kolom.some(x => x.kunci === k);
+    if (punya('kurang')) hasil.jenis = 'rekap';
+    else if (punya('tagih')) hasil.jenis = 'lampiran';
+  }
+
+  function samakanKolom(lama, baru) {
+    // susun ulang baris baru sesuai urutan kolom lama bila memungkinkan
+    return lama.map((k, i) => {
+      const pas = baru.find(b => b.kunci === k.kunci) || baru[i];
+      return pas ? Object.assign({}, k, { labelAsli: pas.labelAsli }) : k;
+    });
+  }
+
+  function defaultJudul(jenis) {
+    if (jenis === 'rekap') return 'Rekap Tagihan Wuling';
+    if (jenis === 'lampiran') return 'Lampiran Permohonan Tagihan';
+    return 'Tabel';
+  }
+
+  function namaSheet(nama) {
+    return String(nama || 'Sheet')
+      .replace(/\.pdf$/i, '')
+      .replace(/[\\/?*\[\]:]/g, '-')
+      .slice(0, 31) || 'Sheet';
+  }
+
+  // ============================================================
+  // Tabel pratinjau
+  // ============================================================
+  function tampilkan() {
+    const box = $('#hasilBox');
+    const data = state.berkas[state.aktif];
+    if (!data) {
+      box.hidden = true;
+      $('#unduh').disabled = true;
+      return;
+    }
+    box.hidden = false;
+    $('#unduh').disabled = state.sibuk;
+
+    // tab
+    const tabs = $('#tabs');
+    tabs.innerHTML = '';
+    state.berkas.forEach((b, i) => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.textContent = b.nama;
+      if (i === state.aktif) t.className = 'aktif';
+      t.onclick = () => { state.aktif = i; tampilkan(); };
+      tabs.appendChild(t);
+    });
+
+    // ringkasan
+    const jenis = data.jenis === 'rekap' ? 'Rekap' : (data.jenis === 'lampiran' ? 'Lampiran' : 'Umum');
+    $('#ringkas').textContent = jenis + ' · ' + data.baris.length + ' baris · ' +
+      data.kolom.length + ' kolom' + (data.halaman > 1 ? ' · ' + data.halaman + ' halaman' : '');
+
+    // peringatan
+    const p = $('#peringatan');
+    if (data.peringatan.length) {
+      p.hidden = false;
+      p.innerHTML = '<strong>Perlu diperiksa:</strong><ul>' +
+        data.peringatan.slice(0, 40).map(x => '<li>' + escapeHtml(x) + '</li>').join('') +
+        '</ul>';
+    } else {
+      p.hidden = true;
+      p.innerHTML = '';
+    }
+
+    // tabel
+    const wrap = $('#tabelWrap');
+    wrap.innerHTML = '';
+    if (!data.baris.length) {
+      wrap.innerHTML = '<div class="kosong">Tidak ada baris data yang terbaca.</div>';
+      return;
+    }
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+    const thNo = document.createElement('th');
+    thNo.className = 'nomor';
+    thNo.textContent = '#';
+    trh.appendChild(thNo);
+    const LEBAR_KOLOM = {
+      no: 52, cabang: 180, tagihan: 175, biro: 150, rekening: 115, unit: 60,
+      notice: 110, jasa: 105, pph: 85, kurang: 125, surat: 185, spk: 115,
+      nama: 145, rangka: 200, stnk: 110, prog: 80, bpkb: 135, lain: 100,
+      adm: 105, tagih: 125, provinsi: 105, request: 95, tipe: 140
+    };
+    data.kolom.forEach(k => {
+      const th = document.createElement('th');
+      th.textContent = k.nama;
+      th.style.minWidth = (LEBAR_KOLOM[k.kunci] || 110) + 'px';
+      trh.appendChild(th);
+    });
+    const thHapus = document.createElement('th');
+    thHapus.className = 'nomor';
+    thHapus.textContent = '';
+    trh.appendChild(thHapus);
+    thead.appendChild(trh);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    data.baris.forEach((row, ri) => {
+      const tr = document.createElement('tr');
+      const tdNo = document.createElement('td');
+      tdNo.className = 'nomor';
+      tdNo.style.textAlign = 'center';
+      tdNo.textContent = ri + 1;
+      tr.appendChild(tdNo);
+
+      data.kolom.forEach((k, ci) => {
+        const td = document.createElement('td');
+        if (k.jenis === UANG) td.className = 'uang';
+        if (row.sel[ci] && row.yakin[ci] < 0.6) td.classList.add('ragu');
+        if (row.salah && row.salah[ci]) td.classList.add('salah');
+        const multiline = k.jenis === TEKS && /\n/.test(row.sel[ci] || '');
+        const inp = document.createElement(multiline ? 'textarea' : 'input');
+        if (multiline) inp.rows = Math.min(3, (row.sel[ci].match(/\n/g) || []).length + 1);
+        if (!multiline) inp.type = 'text';
+        const nilai = row.nilai[ci];
+        inp.value = k.jenis === UANG ? fmtUang(nilai) : (k.jenis === BULAT ? fmtBulat(nilai) : row.sel[ci]);
+        if (k.jenis === TEKS) inp.value = row.sel[ci];
+        inp.dataset.r = ri;
+        inp.dataset.c = ci;
+        inp.addEventListener('change', () => {
+          row.sel[ci] = inp.value;
+          row.nilai[ci] = k.jenis === TEKS ? inp.value : keAngka(inp.value);
+          td.classList.remove('ragu', 'salah');
+          perbaruiValidasi();
+        });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+
+      const tdHapus = document.createElement('td');
+      tdHapus.className = 'hapus';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = 'Hapus baris';
+      btn.textContent = '×';
+      btn.onclick = () => {
+        data.baris.splice(ri, 1);
+        perbaruiValidasi();
+      };
+      tdHapus.appendChild(btn);
+      tr.appendChild(tdHapus);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    if (data.total) {
+      const tfoot = document.createElement('tfoot');
+      const tr = document.createElement('tr');
+      tr.className = 'total';
+      const li = data.total.labelIndeks || 0;
+      const tdLabel = document.createElement('td');
+      tdLabel.colSpan = li + 2;
+      tdLabel.textContent = 'Jumlah Total';
+      tdLabel.style.padding = '8px';
+      tr.appendChild(tdLabel);
+      data.kolom.forEach((k, ci) => {
+        if (ci <= li) return;
+        const td = document.createElement('td');
+        if (k.jenis === UANG) td.className = 'uang';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = k.jenis === UANG ? fmtUang(data.total.nilai[ci]) : data.total.sel[ci];
+        inp.dataset.total = ci;
+        inp.addEventListener('change', () => {
+          data.total.nilai[ci] = k.jenis === TEKS ? inp.value : keAngka(inp.value);
+          perbaruiValidasi();
+        });
+        td.appendChild(inp);
+        tr.appendChild(td);
+      });
+      const tdAkhir = document.createElement('td');
+      tr.appendChild(tdAkhir);
+      tfoot.appendChild(tr);
+      table.appendChild(tfoot);
+    }
+
+    wrap.appendChild(table);
+    wrap.querySelectorAll('textarea').forEach(t => {
+      t.style.height = 'auto';
+      t.style.height = (t.scrollHeight + 2) + 'px';
+      t.addEventListener('input', () => {
+        t.style.height = 'auto';
+        t.style.height = (t.scrollHeight + 2) + 'px';
+      });
+    });
+  }
+
+  function perbaruiValidasi() {
+    const data = state.berkas[state.aktif];
+    if (!data) return;
+    data.peringatan = data.peringatan.filter(x => x.indexOf('Halaman ') === 0);
+    data.peringatan = data.peringatan.concat(validasi(data));
+    tampilkan();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  // ============================================================
+  // Ekspor Excel
+  // ============================================================
+  function gaya(opsi) {
+    return {
+      font: { name: 'Calibri', sz: opsi.sz || 10, bold: !!opsi.bold, color: { rgb: opsi.warna || 'FF000000' } },
+      fill: { patternType: 'solid', fgColor: { rgb: opsi.isi || 'FFFFFFFF' } },
+      alignment: { horizontal: opsi.rata || 'left', vertical: 'center', wrapText: !!opsi.bungkus },
+      border: opsi.border === false ? undefined : {
+        top: { style: 'thin', color: { rgb: 'FF808080' } },
+        bottom: { style: 'thin', color: { rgb: 'FF808080' } },
+        left: { style: 'thin', color: { rgb: 'FF808080' } },
+        right: { style: 'thin', color: { rgb: 'FF808080' } }
+      }
+    };
+  }
+
+  const G_TAJUK = gaya({ bold: true, sz: 13, rata: 'center', border: false });
+  const G_INFO = gaya({ bold: true, border: false });
+  const G_KEPALA = gaya({ bold: true, warna: 'FFFFFFFF', isi: 'FF1F4E79', rata: 'center', bungkus: true });
+  const G_ISI = gaya({});
+  const G_ISI_KANAN = gaya({ rata: 'right' });
+  const G_TOTAL = gaya({ bold: true, rata: 'right', isi: 'FFF2F2F2' });
+  const G_TOTAL_KIRI = gaya({ bold: true, isi: 'FFF2F2F2' });
+
+  function pastikanSel(ws, alamat) {
+    if (!ws[alamat]) ws[alamat] = { t: 's', v: '' };
+    return ws[alamat];
+  }
+  function beriGaya(ws, r1, c1, r2, c2, g) {
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) {
+        const sel = pastikanSel(ws, XLSX.utils.encode_cell({ r, c }));
+        sel.s = g;
+      }
+    }
+  }
+
+  function bangunSheet(data) {
+    const ws = {};
+    const kolom = data.kolom;
+    const n = kolom.length;
+    const judul = (data.judul || defaultJudul(data.jenis)).toUpperCase();
+
+    ws['A1'] = { t: 's', v: judul, s: G_TAJUK };
+    beriGaya(ws, 0, 0, 0, n - 1, G_TAJUK);
+
+    const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: n - 1 } }];
+    let r = 1;
+
+    const info = data.info && data.info.length ? data.info : [];
+    info.forEach(it => {
+      const teks = (it.label ? it.label + ' : ' : '') + it.nilai;
+      const alamat = XLSX.utils.encode_cell({ r, c: 0 });
+      ws[alamat] = { t: 's', v: teks, s: G_INFO };
+      beriGaya(ws, r, 0, r, n - 1, G_INFO);
+      merges.push({ s: { r, c: 0 }, e: { r, c: n - 1 } });
+      r++;
+    });
+
+    if (!info.length) { r++; }
+
+    // kosong satu baris sebelum kepala
+    const rKepala = r + 1;
+    r = rKepala;
+
+    kolom.forEach((k, c) => {
+      const alamat = XLSX.utils.encode_cell({ r, c });
+      ws[alamat] = { t: 's', v: k.nama, s: G_KEPALA };
+    });
+    beriGaya(ws, r, 0, r, n - 1, G_KEPALA);
+    r++;
+
+    const rAwal = r;
+    data.baris.forEach(row => {
+      kolom.forEach((k, c) => {
+        const alamat = XLSX.utils.encode_cell({ r, c });
+        if (k.jenis === TEKS) {
+          ws[alamat] = { t: 's', v: row.sel[c] || '', s: gaya({ bungkus: true }) };
+        } else {
+          const v = row.nilai[c];
+          ws[alamat] = {
+            t: 'n', v: (typeof v === 'number' ? v : 0),
+            z: k.jenis === UANG ? '#,##0.00' : '0',
+            s: k.jenis === UANG ? G_ISI_KANAN : G_ISI
+          };
+        }
+      });
+      r++;
+    });
+    const rAkhir = r - 1;
+
+    if (data.total) {
+      const li = data.total.labelIndeks || 0;
+      beriGaya(ws, r, 0, r, n - 1, G_TOTAL);
+      kolom.forEach((k, c) => {
+        if (c < li) { pastikanSel(ws, XLSX.utils.encode_cell({ r, c })).s = G_TOTAL_KIRI; return; }
+        if (c === li) {
+          // label ditaruh di sel paling kiri agar tampil pada sel gabungan
+          ws[XLSX.utils.encode_cell({ r, c: 0 })] = { t: 's', v: 'Jumlah Total', s: G_TOTAL_KIRI };
+          merges.push({ s: { r, c: 0 }, e: { r, c: li } });
+          return;
+        }
+        if (k.jenis === TEKS) {
+          ws[XLSX.utils.encode_cell({ r, c })] = { t: 's', v: data.total.sel[c] || '', s: G_TOTAL_KIRI };
+        } else {
+          const v = data.total.nilai[c];
+          ws[XLSX.utils.encode_cell({ r, c })] = {
+            t: 'n', v: (typeof v === 'number' ? v : 0),
+            z: k.jenis === UANG ? '#,##0.00' : '0',
+            s: G_TOTAL
+          };
+        }
+      });
+      r++;
+    }
+
+    // lebar kolom
+    const lebar = kolom.map((k, c) => {
+      let maks = k.nama.length + 2;
+      data.baris.forEach(row => {
+        const t = k.jenis === TEKS ? (row.sel[c] || '') : fmtUang(row.nilai[c] || 0);
+        const panjang = String(t).split('\n').reduce((s, x) => Math.max(s, x.length), 0) + 2;
+        if (panjang > maks) maks = panjang;
+      });
+      return { wch: Math.min(38, Math.max(8, maks)) };
+    });
+    ws['!cols'] = lebar;
+    ws['!merges'] = merges;
+    ws['!rows'] = [{ hpt: 22 }];
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, r - 1), c: n - 1 } });
+    if (rAkhir >= rAwal) {
+      ws['!autofilter'] = {
+        ref: XLSX.utils.encode_range({
+          s: { r: rKepala, c: 0 }, e: { r: rAkhir, c: n - 1 }
+        })
+      };
+    }
+    return ws;
+  }
+
+  function namaSheetUnik(dasar, dipakai) {
+    let nama = String(dasar || 'Sheet').slice(0, 31) || 'Sheet';
+    let i = 1;
+    while (dipakai.has(nama.toLowerCase())) {
+      const akhiran = '-' + (++i);
+      nama = String(dasar || 'Sheet').slice(0, 31 - akhiran.length) + akhiran;
+    }
+    dipakai.add(nama.toLowerCase());
+    return nama;
+  }
+
+  function eksporSemua() {
+    const daftar = state.berkas.filter(b => b.kolom.length && (b.baris.length || b.total));
+    if (!daftar.length) throw new Error('Belum ada tabel yang bisa diekspor.');
+
+    const wb = XLSX.utils.book_new();
+    const dipakai = new Set();
+    daftar.forEach(data => {
+      const ws = bangunSheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, namaSheetUnik(data.sheet, dipakai));
+    });
+
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true });
+    const dasar = daftar.length === 1
+      ? String(daftar[0].sheet || 'PDF').replace(/[^\w\-]+/g, '-')
+      : 'REKAP-DAN-LAMPIRAN';
+    unduhBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      'TABEL-' + dasar + '.xlsx');
+    return daftar.length;
+  }
+
+  function unduhBlob(blob, nama) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nama;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+
+  // ============================================================
+  // Alur unggah
+  // ============================================================
+  async function tanganiFile(daftar) {
+    if (state.sibuk || !daftar.length) return;
+    state.sibuk = true;
+    $('#unduh').disabled = true;
+    document.querySelectorAll('#drop button').forEach(b => { b.disabled = true; });
+    state.berkas = [];
+    state.aktif = 0;
+    progres(0);
+
+    try {
+      const files = Array.from(daftar).filter(f => /\.pdf$/i.test(f.name));
+      if (!files.length) throw new Error('File harus berformat PDF.');
+
+      for (let i = 0; i < files.length; i++) {
+        const hasil = await prosesBerkas(files[i], i + 1, files.length);
+        if (!hasil.baris.length && !hasil.total) {
+          hasil.peringatan.push('Tidak ada baris yang terbaca.');
+        }
+        state.berkas.push(hasil);
+        progres((i + 1) / files.length * 100);
+      }
+
+      const jumlah = state.berkas.reduce((s, b) => s + b.baris.length, 0);
+      status(jumlah + ' baris terbaca dari ' + state.berkas.length + ' file. Periksa tabel lalu unduh Excel.', 'ok');
+      tampilkan();
+    } catch (e) {
+      console.error(e);
+      status('Gagal: ' + (e && e.message ? e.message : e), 'err');
+    } finally {
+      state.sibuk = false;
+      document.querySelectorAll('#drop button').forEach(b => { b.disabled = false; });
+      $('#unduh').disabled = !state.berkas.length;
+      progres(null);
+      $('#file').value = '';
+    }
+  }
+
+  // ============================================================
+  // Event
+  // ============================================================
+  const drop = $('#drop'), input = $('#file');
+  $('#pilih').onclick = () => input.click();
+  input.onchange = () => tanganiFile(input.files);
+
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.add('aktif');
+  }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.remove('aktif');
+  }));
+  drop.addEventListener('drop', e => tanganiFile(e.dataTransfer.files));
+
+  $('#unduh').onclick = () => {
+    try {
+      const n = eksporSemua();
+      status('Excel dibuat: ' + n + ' sheet (satu sheet per file).', 'ok');
+    } catch (e) {
+      console.error(e);
+      status('Gagal membuat Excel: ' + (e && e.message ? e.message : e), 'err');
+    }
+  };
+
+  $('#bersih').onclick = () => {
+    state.berkas = [];
+    state.aktif = 0;
+    $('#hasilBox').hidden = true;
+    status('');
+    progres(null);
+  };
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
+  cekServer();
+})();
+</script>
+</body>
+</html>

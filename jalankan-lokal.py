@@ -21,7 +21,10 @@ Opsi:
     set REKAP_UPSTREAM=http://wuling.ikin.co.id
 """
 
+import base64
+import json
 import os
+import re
 import socket
 import sys
 import threading
@@ -64,6 +67,70 @@ def ambil_arg(nama, default=None):
     return default
 
 
+# ====================== OCR untuk "PDF ke Excel" ======================
+# Halaman PdfKeExcel.html mengirim gambar tabel (PNG base64) ke /ocr,
+# lalu menerima daftar kata beserta posisinya. Mesin OCR dimuat sekali.
+
+_ocr = {"reader": None, "lock": threading.Lock(), "galat": None}
+
+
+def _muat_ocr():
+    """Muat model easyocr sekali saja (butuh ±15-20 detik pertama kali)."""
+    if _ocr["reader"] is not None:
+        return _ocr["reader"]
+    try:
+        import easyocr
+    except Exception as e:  # noqa: BLE001
+        _ocr["galat"] = "easyocr belum terpasang (%s). Jalankan: pip install easyocr" % e
+        return None
+    try:
+        _ocr["reader"] = easyocr.Reader(["en"], gpu=False, verbose=False)
+        _ocr["galat"] = None
+    except Exception as e:  # noqa: BLE001
+        _ocr["galat"] = "Gagal memuat model easyocr: %s" % e
+        return None
+    return _ocr["reader"]
+
+
+def _buat_gambar(data_url):
+    m = re.match(r"^data:image/[a-zA-Z+]+;base64,(.*)$", data_url or "", re.S)
+    if not m:
+        raise ValueError("Gambar tidak dikenali (harus data:image/...;base64,...)")
+    return base64.b64decode(m.group(1))
+
+
+def _jalankan_ocr(png, allowlist=None):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    reader = _muat_ocr()
+    if reader is None:
+        raise RuntimeError(_ocr["galat"] or "Mesin OCR tidak tersedia")
+
+    gambar = Image.open(io.BytesIO(png)).convert("RGB")
+    opsi = {"detail": 1, "paragraph": False}
+    if allowlist:
+        opsi["allowlist"] = allowlist
+    with _ocr["lock"]:
+        hasil = reader.readtext(np.array(gambar), **opsi)
+
+    kata = []
+    for bbox, teks, yakin in hasil:
+        xs = [p[0] for p in bbox]
+        ys = [p[1] for p in bbox]
+        kata.append({
+            "t": teks,
+            "c": round(float(yakin), 4),
+            "x0": round(float(min(xs)), 1),
+            "y0": round(float(min(ys)), 1),
+            "x1": round(float(max(xs)), 1),
+            "y1": round(float(max(ys)), 1),
+        })
+    return kata
+
+
 class RekapHandler(SimpleHTTPRequestHandler):
     server_version = "RekapLokal/1.0"
 
@@ -72,6 +139,42 @@ class RekapHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         sys.stdout.write("  %s\n" % (fmt % args))
+
+    def _kirim_json(self, kode, isi):
+        body = json.dumps(isi, ensure_ascii=False).encode("utf-8")
+        self.send_response(kode)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _layani_ocr(self):
+        t0 = time.time()
+        try:
+            panjang = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            panjang = 0
+        if panjang <= 0:
+            return self._kirim_json(400, {"ok": False, "error": "Isi permintaan kosong"})
+        if panjang > 40 * 1024 * 1024:
+            return self._kirim_json(413, {"ok": False, "error": "Gambar terlalu besar (maks 40 MB)"})
+
+        try:
+            muatan = json.loads(self.rfile.read(panjang).decode("utf-8"))
+            png = _buat_gambar(muatan.get("image"))
+            allowlist = muatan.get("allowlist")
+            if allowlist and not re.match(r"^[0-9A-Za-z.,\- ]{1,40}$", str(allowlist)):
+                allowlist = None
+            kata = _jalankan_ocr(png, allowlist)
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            return self._kirim_json(503, {"ok": False, "error": str(e)})
+
+        lama = int((time.time() - t0) * 1000)
+        sys.stdout.write("  [ocr] %d kata, %d ms\n" % (len(kata), lama))
+        return self._kirim_json(200, {"ok": True, "words": kata, "ms": lama})
 
     def _is_proxy(self):
         return self.path.startswith("/bbn/")
@@ -93,6 +196,19 @@ class RekapHandler(SimpleHTTPRequestHandler):
         return None
 
     def do_GET(self):
+        jalur = self.path.split("?")[0]
+        if jalur == "/ocr/cek":
+            try:
+                import importlib.util
+                ada = importlib.util.find_spec("easyocr") is not None
+            except Exception:  # noqa: BLE001
+                ada = False
+            return self._kirim_json(200, {
+                "ok": True,
+                "easyocr": ada,
+                "siap": _ocr["reader"] is not None,
+                "catatan": _ocr["galat"],
+            })
         if self._is_proxy():
             nama = self._nama_lokal()
             if nama:
@@ -116,6 +232,9 @@ class RekapHandler(SimpleHTTPRequestHandler):
             super().do_HEAD()
 
     def do_POST(self):
+        jalur = self.path.split("?")[0]
+        if jalur == "/ocr":
+            return self._layani_ocr()
         if self._is_proxy():
             self._proxy()
         else:
