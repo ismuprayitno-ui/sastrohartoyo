@@ -21,6 +21,8 @@ cetak PDF dan unduh Excel.
 | `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
 | `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
 | `Jalankan-LinkKeExcel.bat` | Klik dua kali → buka halaman Tabel dari Link → Excel di server lokal |
+| `unduh-detail-transfer.py` | Unduh semua detail transfer (`view-transfer.html`) lalu buat Excel per produk |
+| `Unduh-Detail-Transfer.bat` | Klik dua kali → jalankan unduhan detail transfer ke Excel |
 | `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
 | `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
@@ -79,6 +81,46 @@ bisa gagal diambil.
 Hasil Excel berisi judul, sumber tautan, header berwarna, border, lebar kolom,
 baris Jumlah Total, dan filter otomatis. Nominal disimpan sebagai angka sungguhan
 dengan format `#,##0` / `#,##0.00`.
+
+## Detail Transfer → Excel (per produk)
+
+`unduh-detail-transfer.py` mengambil seluruh batch dari halaman
+`http://13.67.47.76/bbn/order/view-transfer.html`, membuka detail setiap batch
+(`detail-transfer.html?no_batch=<no_trx>`), lalu menyimpan Excel dikelompokkan
+menurut kolom **produk**.
+
+```bat
+Unduh-Detail-Transfer.bat
+```
+
+atau manual:
+
+```bash
+pip install openpyxl
+python unduh-detail-transfer.py
+```
+
+Hasil disimpan di folder `hasil-transfer/`:
+
+| File | Isi |
+|---|---|
+| `DETAIL-TRANSFER-<PRODUK>.xlsx` | Satu file per produk (WULING, HYUNDAI, BYD, …) |
+| `DETAIL-TRANSFER-SEMUA.xlsx` | Semua produk, satu sheet per produk + sheet `RINGKASAN` |
+
+Setiap sheet berisi kolom detail lengkap (no batch, tanggal, order, cabang, biro,
+nama, noka, tipe, STNK, BPKB, STCK, Adm PNBP, Jumlah, Adm Lain, Notice, data
+pengirim/tujuan, dan lainnya), baris **JUMLAH TOTAL**, filter otomatis, serta
+format angka `#,##0`.
+
+Endpoint yang dipakai:
+
+```
+/bbn/wfs.jsp?r=view.trans&q=ALL          # daftar batch + kolom produk
+/bbn/wfs.jsp?r=d.trans&q=<no_trx>        # detail per batch
+```
+
+Alamat server bisa diganti lewat variabel lingkungan `TRANSFER_UPSTREAM`.
+Jumlah worker bisa diatur lewat `TRANSFER_WORKERS` (default 6).
 
 ## PDF → Excel
 

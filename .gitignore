@@ -3,6 +3,7 @@ LAMP-TGHBJ-*.csv
 TABEL-TGHBJ-*.csv
 *.xlsx
 *.pdf
+hasil-transfer/
 
 # Salinan duplikat (isinya sama dengan file di root + js/)
 New folder/
