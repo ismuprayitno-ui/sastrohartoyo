@@ -11,6 +11,7 @@ cetak PDF dan unduh Excel.
 | `RekapWuling-LAMA.html` | Halaman rekap (tampilan lama), tombol detail → `Lampiran-V2.html` |
 | `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
 | `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
+| `Buka-BBN.url`, `Buka-BBN.bat` | Pintasan membuka **BBN Online** lewat alamat HTTP yang benar |
 | `LinkKeExcel.html` | Halaman **Tabel dari Link → Excel**: tempel satu/beberapa tautan data, pratinjau tabel, unduh Excel |
 | `PdfKeExcel.html` | Halaman **PDF → Excel**: unggah PDF rekap/lampiran (termasuk hasil scan/gambar), periksa tabel, unduh Excel |
 | `js/pdf.min.js`, `js/pdf.worker.min.js` | Library PDF.js offline untuk membaca PDF di `PdfKeExcel.html` |
@@ -27,6 +28,30 @@ cetak PDF dan unduh Excel.
 | `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
 | `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
+
+## BBN Online (`bbn.ikin.co.id`)
+
+Alamat yang benar:
+
+```
+http://bbn.ikin.co.id/home
+```
+
+Gunakan **http://**, bukan **https://**. Server BBN saat ini hanya membuka port 80
+(HTTP); port 443 (HTTPS) tertutup, sehingga alamat `https://bbn.ikin.co.id/home`
+gagal dengan pesan seperti *ERR_CONNECTION_REFUSED* / "site can't provide a secure
+connection".
+
+Klik dua kali `Buka-BBN.bat` atau `Buka-BBN.url` untuk membuka alamat yang benar.
+
+Halaman akan masuk ke `/jsp/folder.jsp` (Autonomy Process Automation Web Desktop).
+Klik **Sign In** untuk membuka formulir login.
+
+Bila HTTPS memang diperlukan, admin server harus:
+
+1. membuka inbound TCP **443** di firewall Windows/Azure,
+2. memasang sertifikat TLS untuk `bbn.ikin.co.id`,
+3. mengaktifkan HTTPS pada web server/aplikasi.
 
 ## Tabel dari Link → Excel
 
