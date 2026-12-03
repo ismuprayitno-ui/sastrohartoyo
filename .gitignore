@@ -4,6 +4,7 @@ TABEL-TGHBJ-*.csv
 *.xlsx
 *.pdf
 hasil-transfer/
+hasil-lampiran/
 
 # Salinan duplikat (isinya sama dengan file di root + js/)
 New folder/

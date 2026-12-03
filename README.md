@@ -22,6 +22,8 @@ cetak PDF dan unduh Excel.
 | `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
 | `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
 | `Jalankan-LinkKeExcel.bat` | Klik dua kali → buka halaman Tabel dari Link → Excel di server lokal |
+| `lampiran_sj_ke_pdf_excel.py` | Buat **PDF + Excel** dari `LampiranSJ-V1.html?tagihan_id=...` |
+| `Buat-LampiranSJ.bat` | Klik dua kali → masukkan URL/tagihan_id → PDF + Excel dibuat |
 | `unduh-detail-transfer.py` | Unduh semua detail transfer (`view-transfer.html`) lalu buat Excel per produk |
 | `Unduh-Detail-Transfer.bat` | Klik dua kali → jalankan unduhan detail transfer ke Excel |
 | `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
@@ -106,6 +108,95 @@ bisa gagal diambil.
 Hasil Excel berisi judul, sumber tautan, header berwarna, border, lebar kolom,
 baris Jumlah Total, dan filter otomatis. Nominal disimpan sebagai angka sungguhan
 dengan format `#,##0` / `#,##0.00`.
+
+## Lampiran SJ → PDF + Excel
+
+Membuat dua file sekaligus dari halaman Lampiran Surat Jalan:
+
+```
+http://wuling.ikin.co.id/bbn/tagihan/LampiranSJ-V1.html?tagihan_id=<ID>
+```
+
+Hasil di folder `hasil-lampiran/`:
+
+```
+LAMP-<ID>.pdf
+LAMP-<ID>.xlsx
+```
+
+Contoh untuk `INV-BYD_BSH-110926-862`:
+
+```
+hasil-lampiran/LAMP-INV-BYD_BSH-110926-862.pdf
+hasil-lampiran/LAMP-INV-BYD_BSH-110926-862.xlsx
+```
+
+### Menjalankan
+
+```bat
+Buat-LampiranSJ.bat
+```
+
+Masukkan URL lengkap atau cukup `tagihan_id`-nya. Bisa juga:
+
+```bat
+Buat-LampiranSJ.bat "INV-BYD_BSH-110926-862"
+```
+
+Atau beberapa tagihan sekaligus:
+
+```bat
+Buat-LampiranSJ.bat "INV-A INV-B INV-C"
+```
+
+File `.txt` berisi satu ID per baris juga bisa ditarik ke `Buat-LampiranSJ.bat`,
+atau dijalankan manual:
+
+```bash
+pip install openpyxl reportlab
+python lampiran_sj_ke_pdf_excel.py daftar-tagihan.txt
+```
+
+### Kalau server lambat / menggantung
+
+Endpoint BBN kadang tidak menjawab (request menggantung sampai timeout). Script
+sudah mencoba ulang otomatis ke host cadangan. Untuk mencoba terus sampai
+berhasil, tambahkan `--ulang`:
+
+```bat
+Buat-LampiranSJ.bat --ulang "INV-BYD_BSH-110926-862"
+```
+
+Script akan mengulang setiap 60 detik sampai file berhasil dibuat
+(Ctrl+C untuk berhenti). Pengaturan lewat variabel lingkungan:
+
+| Variabel | Arti | Default |
+| --- | --- | --- |
+| `LAMPIRAN_TIMEOUT` | detik menunggu satu permintaan | `20` |
+| `LAMPIRAN_COBA` | jumlah percobaan per host | `2` |
+| `LAMPIRAN_ULANG_PUTARAN` | jumlah putaran mode `--ulang` | `10` |
+| `LAMPIRAN_ULANG_JEDA` | detik jeda antar putaran | `60` |
+| `LAMPIRAN_OUT` | folder hasil | `hasil-lampiran` |
+| `LAMPIRAN_UPSTREAM` | host utama (mis. proxy lokal) | `wuling.ikin.co.id` |
+
+Contoh: coba ulang cepat saat menguji:
+
+```bat
+set LAMPIRAN_TIMEOUT=5
+set LAMPIRAN_ULANG_JEDA=5
+Buat-LampiranSJ.bat --ulang "INV-BYD_BSH-110926-862"
+```
+
+Data diambil dari endpoint:
+
+```
+/bbn/wfs.jsp?r=lampiranSRJ&q=<tagihan_id>
+```
+
+PDF mengikuti format Lampiran SJ (Pelanggan, No. Tagihan, tabel No/Tgl/Nama/Nopol/
+No. Rangka/Adm SPUT/Adm Surat Jalan/Jasa Biro/PPH/Tagih, dan Jumlah Biaya).
+Excel berisi kolom yang sama secara datar, ditambah Nama, Tipe, Request, Kode Cabang,
+baris **JUMLAH TOTAL**, filter, dan format angka `#,##0`.
 
 ## Detail Transfer → Excel (per produk)
 
