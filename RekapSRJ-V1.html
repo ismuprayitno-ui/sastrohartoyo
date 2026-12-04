@@ -7,6 +7,7 @@
 	<!-- Library lokal (tidak butuh internet) -->
 	<script src="js/html2pdf.bundle.min.js"></script>
 	<script src="js/xlsx.bundle.js"></script>
+	<script src="js/rekap-export.js"></script>
 
 	<title>Rekap SJ - V1</title>
 	<style>
@@ -63,68 +64,12 @@
 			padding: 5px;
 		}
 
-		/* Kolom pertama */
-		#table-1 tr th:first-child,
-		#table-1 tr td:first-child {
-			width: 20px;
-		}
-
-		/* Kolom kedua */
-		#table-1 tr th:nth-child(2),
-		#table-1 tr td:nth-child(2) {
-			width: 200px;
-		}
-
-		/* Kolom ketiga */
-		#table-1 tr th:nth-child(3),
-		#table-1 tr td:nth-child(3) {
-			width: 180px;
-		}
-
-		/* Kolom keempat */
-		#table-1 tr th:nth-child(4),
-		#table-1 tr td:nth-child(4) {
-			width: 80px;
-		}
-
-		/* Kolom kelima */
-		#table-1 tr th:nth-child(5),
-		#table-1 tr td:nth-child(5) {
-			width: 40px;
-		}
-
-		/* Kolom ke-enam */
-		#table-1 tr th:nth-child(6),
-		#table-1 tr td:nth-child(6) {
-			width: 60px;
-		}
-
-		/* 4 kolom terakhir sama semua */
-		#table-1 tr th:nth-child(7),
-		#table-1 tr td:nth-child(7),
-		#table-1 tr th:nth-child(8),
-		#table-1 tr td:nth-child(8),
-		#table-1 tr th:nth-child(9),
-		#table-1 tr td:nth-child(9),
-		#table-1 tr th:nth-child(10),
-		#table-1 tr td:nth-child(10) {
-			width: 85px;
-		}
-
 		#table-1 td span {
 			display: inline-block;
 			width: 100%;
 			word-wrap: break-word;
 			text-align: left;
 			background: lightgray;
-		}
-
-		.td-span {
-			background: lightgray;
-		}
-
-		.total {
-			font-weight: bold;
 		}
 
 		.currency {
@@ -237,67 +182,52 @@
 	</div>
 
 	<script>
+		// ====================== Konfigurasi halaman ======================
+		var JUDUL_EXCEL   = "REKAP TAGIHAN SURAT JALAN";
+		var PREFIX_FILE   = "REKAP-SJ";
+		var KEPALA        = ["No", "Biro Jasa", "No. Tagihan", "Tgl. Tagih", "Unit", "Adm SPUT", "Adm SJ", "Jasa Biro", "PPH", "Sub Total"];
+		var LEBAR         = [6, 32, 24, 14, 7, 14, 14, 14, 13, 16];
+		var KOLOM_UANG    = [5, 6, 7, 8, 9];
+		var KOLOM_TENGAH  = [0, 3, 4];
+		var KOLOM_KIRI    = [1, 2];
+		var KOLOM_ANGKA   = [4, 5, 6, 7, 8, 9];   // kolom yang dijumlahkan pada baris total
+		var TOTAL_COLSPAN = 4; // lebar kolom "Jumlah Total" di layar
+		var MARGIN_PDF    = [3, 10, 3, 10];
+
+		// URL data untuk tanggal tertentu
+		function urlData(tgl) {
+			return '/bbn/wfs.jsp?r=rekap.srj&q=' + encodeURIComponent(tgl);
+		}
+
+		// Satu baris data menjadi array datar (urutan sama dengan KEPALA)
+		function ambilBaris(d, i) {
+			var unit  = toInt(d.unit);
+			var sput  = toInt(d.req_val);
+			var admSJ = toInt(d.biaya);
+			var jasa  = toInt(d.jasa_srj);
+			var pph   = toInt(d.pph_srj);
+			return [i + 1, text(d.penagih), text(d.no_tagihan), text(d.tanggal),
+				unit, sput, admSJ, jasa, pph, sput + admSJ + jasa - pph];
+		}
+
 		// ====================== Util ======================
 		var elTanggal = document.getElementById('tanggal');
 		var elStatus  = document.getElementById('status');
 		var btnView   = document.getElementById('viewRekap');
 		var btnExcel  = document.getElementById('exportExcel');
 
-		// data terakhir yang berhasil dimuat
 		var lastData = [];
 		var lastTanggal = '';
 		var sedangMemuat = false;
 
-		function text(v) {
-			return v === null || v === undefined ? '' : String(v).trim();
-		}
-
-		// Tampilkan teks apa adanya (jangan dianggap tag HTML)
-		function esc(v) {
-			return text(v)
-				.replace(/&/g, '&amp;')
-				.replace(/</g, '&lt;')
-				.replace(/>/g, '&gt;')
-				.replace(/"/g, '&quot;');
-		}
-
-		// Angka dari API bisa berupa "150000", "150.000", atau "1.500,50".
-		function toInt(v) {
-			if (typeof v === 'number') return isFinite(v) ? Math.round(v) : 0;
-			var s = text(v);
-			if (!s) return 0;
-			s = s.replace(/[^0-9,.\-]/g, '');
-			if (s.indexOf(',') >= 0) {
-				s = s.replace(/\./g, '').replace(',', '.');
-			} else {
-				s = s.replace(/\./g, '');
-			}
-			var n = parseFloat(s);
-			return isFinite(n) ? Math.round(n) : 0;
-		}
-
-		function fmt(n) {
-			return toInt(n).toLocaleString('id-ID');
-		}
-
-		function todayISO() {
-			var d = new Date();
-			var b = d.getMonth() + 1;
-			var t = d.getDate();
-			return d.getFullYear() + '-' + (b < 10 ? '0' + b : b) + '-' + (t < 10 ? '0' + t : t);
-		}
-
-		// yyyy-mm-dd -> dd/mm/yyyy
-		function formatIndonesia(tanggal) {
-			if (!tanggal) return '-';
-			var parts = String(tanggal).split('-');
-			if (parts.length !== 3) return tanggal;
-			return parts[2] + '/' + parts[1] + '/' + parts[0];
-		}
+		var text = RekapExcel.text;
+		var esc = RekapExcel.esc;
+		var toInt = RekapExcel.toInt;
+		var fmt = RekapExcel.fmt;
+		var formatIndonesia = RekapExcel.formatIndonesia;
 
 		function showStatus(pesan, jenis) {
-			elStatus.textContent = pesan || '';
-			elStatus.className = jenis || '';
+			RekapExcel.showStatus(elStatus, pesan, jenis);
 		}
 
 		function getUrlParameter(name) {
@@ -310,13 +240,19 @@
 			btnExcel.disabled = on;
 		}
 
+		function kosongkanTabel(pesan) {
+			var tbody = document.querySelector('#tagihanTable tbody');
+			tbody.innerHTML = '<tr><td colspan="' + KEPALA.length +
+				'" style="text-align:center">' + esc(pesan) + '</td></tr>';
+		}
+
 		// ====================== Ambil & tampilkan data ======================
 		async function fetchTagihanData() {
 			if (sedangMemuat) return;
 
-			// Tanggal bisa dari input, atau dari URL (?tgl=yyyy-mm-dd)
 			var dariUrl = getUrlParameter('tgl');
-			var tgl = elTanggal.value || (dariUrl && /^\d{4}-\d{2}-\d{2}$/.test(dariUrl) ? dariUrl : '');
+			var tgl = elTanggal.value ||
+				(/^\d{4}-\d{2}-\d{2}$/.test(dariUrl || '') ? dariUrl : '');
 
 			if (!tgl) {
 				showStatus('Pilih tanggal terlebih dahulu.', 'warn');
@@ -329,14 +265,13 @@
 			showStatus('Memuat data tanggal ' + formatIndonesia(tgl) + ' ...', '');
 
 			try {
-				var response = await fetch('/bbn/wfs.jsp?r=rekap.srj&q=' + encodeURIComponent(tgl));
+				var response = await fetch(urlData(tgl));
 				if (!response.ok) {
 					throw new Error('server menjawab HTTP ' + response.status);
 				}
 
 				var teks = await response.text();
-				var bersih = teks.replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
-				var data = JSON.parse(bersih);
+				var data = JSON.parse(teks.replace(/[\u0000-\u001F\u007F-\u009F]/g, ''));
 
 				if (!Array.isArray(data)) data = data ? [data] : [];
 				renderContent(data, tgl);
@@ -348,6 +283,9 @@
 				}
 			} catch (error) {
 				console.error('Gagal mengambil data rekap:', error);
+				lastData = [];
+				lastTanggal = tgl;
+				document.getElementById('A').textContent = ': ' + formatIndonesia(tgl);
 				kosongkanTabel('Gagal memuat data: ' + (error && error.message ? error.message : String(error)));
 				showStatus('Gagal memuat data. Periksa koneksi ke server BBN.', 'error');
 			} finally {
@@ -355,297 +293,87 @@
 			}
 		}
 
-		function kosongkanTabel(pesan) {
-			var tbody = document.querySelector('#tagihanTable tbody');
-			tbody.innerHTML = '<tr><td colspan="10" style="text-align:center">' + esc(pesan) + '</td></tr>';
-			document.getElementById('A').textContent = '';
-		}
-
-		function renderContent(tagihanData, tgl) {
+		function renderContent(data, tgl) {
 			var tbody = document.querySelector('#tagihanTable tbody');
 			tbody.innerHTML = '';
 
-			if (!Array.isArray(tagihanData) || tagihanData.length === 0) {
+			lastTanggal = tgl || (data[0] && data[0].tanggal) || '';
+			document.getElementById('A').textContent = ': ' + formatIndonesia(lastTanggal);
+
+			if (!Array.isArray(data) || data.length === 0) {
 				lastData = [];
-				document.getElementById('A').textContent = ': ' + formatIndonesia(tgl);
 				kosongkanTabel('Tidak ada data.');
 				return;
 			}
 
-			lastData = tagihanData;
-			lastTanggal = tgl || tagihanData[0].tanggal || '';
+			lastData = data;
+			var baris = data.map(ambilBaris);
 
-			document.getElementById('A').textContent = ': ' + formatIndonesia(tgl || tagihanData[0].tanggal);
+			var html = baris.map(function (r) {
+				return '<tr>' + r.map(function (v, c) {
+					if (KOLOM_UANG.indexOf(c) >= 0) {
+						return '<td class="currency">' + fmt(v) + '</td>';
+					}
+					if (KOLOM_TENGAH.indexOf(c) >= 0) {
+						return '<td style="text-align:center">' + esc(v) + '</td>';
+					}
+					return '<td style="text-align:left">' + esc(v) + '</td>';
+				}).join('') + '</tr>';
+			}).join('');
 
-			var totalUnit = 0, totalAdmSPUT = 0, totalAdmSJ = 0,
-				totalJasa = 0, totalPPH = 0, totalTagih = 0;
+			var total = RekapExcel.totalBaris(baris, KOLOM_ANGKA, KEPALA.length);
+			html += '<tr><td colspan="' + TOTAL_COLSPAN +
+				'" style="text-align:right;background-color:#f2f2f2;"><strong>Jumlah Total</strong></td>';
 
-			tagihanData.forEach(function (data, index) {
-				var unit    = toInt(data.unit);
-				var admSPUT = toInt(data.req_val);
-				var admSJ   = toInt(data.biaya);
-				var jasaSJ  = toInt(data.jasa_srj);
-				var pphSJ   = toInt(data.pph_srj);
-				var subTotal = admSPUT + admSJ + jasaSJ - pphSJ;
+			for (var c = TOTAL_COLSPAN; c < KEPALA.length; c++) {
+				if (KOLOM_UANG.indexOf(c) >= 0) {
+					html += '<td class="currency"><strong>' + fmt(total[c]) + '</strong></td>';
+				} else if (KOLOM_TENGAH.indexOf(c) >= 0) {
+					html += '<td style="text-align:center"><strong>' + esc(total[c]) + '</strong></td>';
+				} else {
+					html += '<td style="text-align:left"><strong>' + esc(total[c]) + '</strong></td>';
+				}
+			}
+			html += '</tr>';
 
-				var row = document.createElement('tr');
-				row.innerHTML =
-					'<td style="text-align:center">' + (index + 1) + '</td>' +
-					'<td style="text-align:left">' + esc(data.penagih) + '</td>' +
-					'<td style="text-align:left">' + esc(data.no_tagihan) + '</td>' +
-					'<td style="text-align:center">' + esc(data.tanggal) + '</td>' +
-					'<td style="text-align:center">' + unit + '</td>' +
-					'<td class="currency">' + fmt(admSPUT) + '</td>' +
-					'<td class="currency">' + fmt(admSJ) + '</td>' +
-					'<td class="currency">' + fmt(jasaSJ) + '</td>' +
-					'<td class="currency">' + fmt(pphSJ) + '</td>' +
-					'<td class="currency">' + fmt(subTotal) + '</td>';
-				tbody.appendChild(row);
-
-				totalUnit += unit;
-				totalAdmSPUT += admSPUT;
-				totalAdmSJ += admSJ;
-				totalJasa += jasaSJ;
-				totalPPH += pphSJ;
-				totalTagih += subTotal;
-			});
-
-			var totalRow = document.createElement('tr');
-			totalRow.innerHTML =
-				'<td colspan="4" style="text-align:right;background-color:#f2f2f2;"><strong>Jumlah Total</strong></td>' +
-				'<td style="text-align:center"><strong>' + totalUnit + '</strong></td>' +
-				'<td class="currency"><strong>' + fmt(totalAdmSPUT) + '</strong></td>' +
-				'<td class="currency"><strong>' + fmt(totalAdmSJ) + '</strong></td>' +
-				'<td class="currency"><strong>' + fmt(totalJasa) + '</strong></td>' +
-				'<td class="currency"><strong>' + fmt(totalPPH) + '</strong></td>' +
-				'<td class="currency"><strong>' + fmt(totalTagih) + '</strong></td>';
-			tbody.appendChild(totalRow);
+			tbody.innerHTML = html;
 		}
 
 		// ====================== Ekspor Excel (tabel datar, tanpa merge) ======================
-		var WARNA_KEPALA = 'FF1F4E79';
-		var WARNA_TOTAL  = 'FFF2F2F2';
-		var GARIS = {
-			top:    { style: 'thin', color: { rgb: 'FF000000' } },
-			bottom: { style: 'thin', color: { rgb: 'FF000000' } },
-			left:   { style: 'thin', color: { rgb: 'FF000000' } },
-			right:  { style: 'thin', color: { rgb: 'FF000000' } }
-		};
-
-		var KEPALA = ['No', 'Biro Jasa', 'No. Tagihan', 'Tgl. Tagih', 'Unit',
-			'Adm SPUT', 'Adm SJ', 'Jasa Biro', 'PPH', 'Sub Total'];
-
-		function adaExcel() {
-			return typeof window.XLSX !== 'undefined' && !!window.XLSX && !!window.XLSX.utils;
-		}
-
-		function excelFilename() {
-			return 'REKAP-SJ-' + (lastTanggal || todayISO()) + '.xlsx';
-		}
-
-		function beriGaya(ws, r1, c1, r2, c2, style) {
-			for (var r = r1; r <= r2; r++) {
-				for (var c = c1; c <= c2; c++) {
-					var addr = XLSX.utils.encode_cell({ r: r, c: c });
-					if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-					ws[addr].s = style;
-				}
-			}
-		}
-
-		function gayaKepala() {
-			return {
-				font: { bold: true, sz: 10, name: 'Arial', color: { rgb: 'FFFFFFFF' } },
-				fill: { patternType: 'solid', fgColor: { rgb: WARNA_KEPALA } },
-				alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-				border: GARIS
-			};
-		}
-
-		function gayaIsi(align) {
-			return {
-				font: { sz: 10, name: 'Arial' },
-				alignment: { horizontal: align || 'left', vertical: 'center' },
-				border: GARIS
-			};
-		}
-
-		function gayaTotal(align) {
-			return {
-				font: { bold: true, sz: 10, name: 'Arial' },
-				fill: { patternType: 'solid', fgColor: { rgb: WARNA_TOTAL } },
-				alignment: { horizontal: align || 'left', vertical: 'center' },
-				border: GARIS
-			};
-		}
-
-		function unduhBlob(blob, nama) {
-			var url = URL.createObjectURL(blob);
-			var a = document.createElement('a');
-			a.href = url;
-			a.download = nama;
-			document.body.appendChild(a);
-			a.click();
-			document.body.removeChild(a);
-			setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-		}
-
-		// Susun isi Excel: satu tabel datar, TIDAK ada penggabungan sel.
-		function buatAoa() {
-			var aoa = [
-				['REKAP TAGIHAN SURAT JALAN'],
-				['Periode', ': ' + formatIndonesia(lastTanggal)],
-				[],
-				KEPALA.slice()
-			];
-
-			var tUnit = 0, tSPUT = 0, tAdmSJ = 0, tJasa = 0, tPPH = 0, tSub = 0;
-
-			lastData.forEach(function (data, index) {
-				var unit    = toInt(data.unit);
-				var admSPUT = toInt(data.req_val);
-				var admSJ   = toInt(data.biaya);
-				var jasaSJ  = toInt(data.jasa_srj);
-				var pphSJ   = toInt(data.pph_srj);
-				var sub     = admSPUT + admSJ + jasaSJ - pphSJ;
-
-				aoa.push([
-					index + 1,
-					text(data.penagih),
-					text(data.no_tagihan),
-					text(data.tanggal),
-					unit,
-					admSPUT,
-					admSJ,
-					jasaSJ,
-					pphSJ,
-					sub
-				]);
-
-				tUnit += unit; tSPUT += admSPUT; tAdmSJ += admSJ;
-				tJasa += jasaSJ; tPPH += pphSJ; tSub += sub;
-			});
-
-			// Baris total juga datar: angka di kolomnya masing-masing.
-			aoa.push(['Jumlah Total', '', '', '', tUnit, tSPUT, tAdmSJ, tJasa, tPPH, tSub]);
-			return aoa;
-		}
-
-		function exportCsv(nama) {
-			var sep = ';';
-			var kutip = function (v) {
-				return '"' + text(v).replace(/"/g, '""') + '"';
-			};
-			var out = [];
-			out.push(kutip('REKAP TAGIHAN SURAT JALAN'));
-			out.push(kutip('Periode') + sep + kutip(': ' + formatIndonesia(lastTanggal)));
-			out.push('');
-			out.push(KEPALA.map(kutip).join(sep));
-
-			buatAoa().slice(4).forEach(function (row) {
-				out.push(row.map(kutip).join(sep));
-			});
-
-			unduhBlob(new Blob(['\uFEFF' + out.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), nama);
-		}
-
 		function exportExcel() {
 			if (!lastData || lastData.length === 0) {
 				showStatus('Tampilkan rekap terlebih dahulu sebelum mengekspor Excel.', 'warn');
 				return;
 			}
 
-			var nama = excelFilename();
+			var baris = lastData.map(ambilBaris);
 
-			if (!adaExcel()) {
-				showStatus('Library Excel tidak ditemukan - mengunduh CSV (tetap bisa dibuka di Excel).', 'warn');
-				exportCsv(nama.replace(/\.xlsx$/, '.csv'));
-				return;
-			}
-
-			try {
-				var aoa = buatAoa();
-				var ws = XLSX.utils.aoa_to_sheet(aoa);
-
-				var n = lastData.length;
-				var rKepala = 3;              // 0-based baris header
-				var rPertama = 4;             // 0-based baris data pertama
-				var rTotal = rPertama + n;    // 0-based baris total
-
-				// Tanpa merger: cukup lebar kolom, tidak ada ws['!merges'].
-				ws['!cols'] = [
-					{ wch: 6 }, { wch: 32 }, { wch: 24 }, { wch: 14 }, { wch: 7 },
-					{ wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 13 }, { wch: 16 }
-				];
-				ws['!rows'] = [{ hpt: 22 }, null, null, { hpt: 26 }];
-
-				// Judul & periode
-				beriGaya(ws, 0, 0, 0, 0, { font: { bold: true, sz: 14, name: 'Arial' } });
-				beriGaya(ws, 1, 0, 1, 0, { font: { bold: true, sz: 10, name: 'Arial' } });
-				beriGaya(ws, 1, 1, 1, 1, { font: { sz: 10, name: 'Arial' } });
-
-				// Header tabel
-				beriGaya(ws, rKepala, 0, rKepala, 9, gayaKepala());
-
-				// Isi
-				var tengah = gayaIsi('center');
-				var kiri   = gayaIsi('left');
-				var kanan  = gayaIsi('right');
-
-				for (var r = rPertama; r < rTotal; r++) {
-					beriGaya(ws, r, 0, r, 0, tengah);       // No
-					beriGaya(ws, r, 1, r, 2, kiri);         // Biro Jasa, No. Tagihan
-					beriGaya(ws, r, 3, r, 3, tengah);       // Tgl. Tagih
-					beriGaya(ws, r, 4, r, 4, tengah);       // Unit
-					beriGaya(ws, r, 5, r, 9, kanan);        // Uang
-
-					for (var c = 5; c <= 9; c++) {
-						var a = XLSX.utils.encode_cell({ r: r, c: c });
-						if (ws[a]) { ws[a].z = '#,##0'; ws[a].t = 'n'; }
-					}
-				}
-
-				// Baris total
-				beriGaya(ws, rTotal, 0, rTotal, 0, gayaTotal('right'));
-				beriGaya(ws, rTotal, 1, rTotal, 3, gayaTotal('left'));
-				beriGaya(ws, rTotal, 4, rTotal, 4, gayaTotal('center'));
-				beriGaya(ws, rTotal, 5, rTotal, 9, gayaTotal('right'));
-				for (var c2 = 5; c2 <= 9; c2++) {
-					var a2 = XLSX.utils.encode_cell({ r: rTotal, c: c2 });
-					if (ws[a2]) { ws[a2].z = '#,##0'; ws[a2].t = 'n'; }
-				}
-
-				// Filter di baris header sampai data terakhir (total tidak ikut)
-				ws['!autofilter'] = {
-					ref: 'A' + (rKepala + 1) + ':J' + (rPertama + n)
-				};
-
-				var wb = XLSX.utils.book_new();
-				XLSX.utils.book_append_sheet(wb, ws, 'Rekap');
-
-				var buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true });
-				unduhBlob(new Blob([buf], {
-					type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-				}), nama);
-
-				showStatus('Excel disimpan sebagai ' + nama + '.', 'ok');
-			} catch (e) {
-				showStatus('Gagal membuat Excel: ' + (e && e.message ? e.message : String(e)), 'error');
-				console.error(e);
-			}
+			RekapExcel.unduh({
+				judul: JUDUL_EXCEL,
+				periode: formatIndonesia(lastTanggal),
+				kepala: KEPALA,
+				baris: baris,
+				total: RekapExcel.totalBaris(baris, KOLOM_ANGKA, KEPALA.length),
+				uang: KOLOM_UANG,
+				tengah: KOLOM_TENGAH,
+				kiri: KOLOM_KIRI,
+				lebar: LEBAR,
+				nama: PREFIX_FILE + '-' + (lastTanggal || RekapExcel.todayISO()) + '.xlsx',
+				statusEl: elStatus
+			});
 		}
 
 		// ====================== PDF ======================
 		function namaPdf() {
-			var tgl = getUrlParameter('tgl') || lastTanggal || elTanggal.value || todayISO();
-			return 'REKAP-SJ-' + tgl + '.pdf';
+			var tgl = lastTanggal || elTanggal.value || RekapExcel.todayISO();
+			return PREFIX_FILE + '-' + tgl + '.pdf';
 		}
 
 		document.getElementById('downloadPDF').addEventListener('click', function () {
 			html2pdf()
 				.from(document.getElementById('content-to-pdf'))
 				.set({
-					margin: [3, 10, 3, 10],
+					margin: MARGIN_PDF,
 					filename: namaPdf(),
 					html2canvas: { scale: 2 },
 					jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
@@ -657,7 +385,7 @@
 			html2pdf()
 				.from(document.getElementById('content-to-pdf'))
 				.set({
-					margin: [3, 10, 3, 10],
+					margin: MARGIN_PDF,
 					filename: namaPdf(),
 					html2canvas: { scale: 2 },
 					jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
@@ -675,19 +403,23 @@
 			if (dariUrl && /^\d{4}-\d{2}-\d{2}$/.test(dariUrl)) {
 				elTanggal.value = dariUrl;
 			} else {
-				elTanggal.value = todayISO();
+				elTanggal.value = RekapExcel.todayISO();
 			}
 
 			btnView.addEventListener('click', fetchTagihanData);
 			btnExcel.addEventListener('click', exportExcel);
 
-			// Enter di input tanggal = View Rekap
 			elTanggal.addEventListener('keydown', function (e) {
 				if (e.key === 'Enter') {
 					e.preventDefault();
 					fetchTagihanData();
 				}
 			});
+
+			// Kalau URL membawa ?tgl=yyyy-mm-dd, langsung tampilkan
+			if (dariUrl && /^\d{4}-\d{2}-\d{2}$/.test(dariUrl)) {
+				fetchTagihanData();
+			}
 		})();
 	</script>
 </body>

@@ -12,7 +12,9 @@ cetak PDF dan unduh Excel.
 | `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
 | `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
 | `RekapSRJ-V1.html` | Salinan halaman **Rekap SJ** + tombol **Ekspor Excel** (tabel datar, tanpa merge) |
+| `RekapRekom-V1.html`, `RekapBYD-V2.html`, `RekapHyundai-V2.html`, `RekapWuling-V2.html` | Salinan halaman Rekap Rekom/BYD/Hyundai/Wuling + tombol **Ekspor Excel** |
 | `Jalankan-Rekap-SJ.bat` | Klik dua kali → buka `RekapSRJ-V1.html` di server lokal |
+| `Jalankan-Rekap-Rekom.bat`, `Jalankan-Rekap-BYD.bat`, `Jalankan-Rekap-Hyundai.bat`, `Jalankan-Rekap-Wuling-V2.bat` | Peluncur server lokal untuk masing-masing halaman Rekap |
 | `Buka-BBN.url`, `Buka-BBN.bat` | Pintasan membuka **BBN Online** lewat alamat HTTP yang benar |
 | `LinkKeExcel.html` | Halaman **Tabel dari Link → Excel**: tempel satu/beberapa tautan data, pratinjau tabel, unduh Excel |
 | `PdfKeExcel.html` | Halaman **PDF → Excel**: unggah PDF rekap/lampiran (termasuk hasil scan/gambar), periksa tabel, unduh Excel |
@@ -20,6 +22,7 @@ cetak PDF dan unduh Excel.
 | `js/ocr/` | Aset OCR browser (tesseract.js) sebagai cadangan bila server lokal tidak tersedia |
 | `js/html2pdf.bundle.min.js` | Library PDF offline |
 | `js/xlsx.bundle.js` | Library Excel (xlsx-js-style 1.2.0) — wajib untuk tombol Unduh Excel |
+| `js/rekap-export.js` | Pembuat Excel bersama untuk semua halaman Rekap (tabel datar, tanpa merge) |
 | `jalankan-lokal.py` | Server lokal + proxy data ke `13.67.47.76` + endpoint OCR (`/ocr`) |
 | `Jalankan-Rekap-WULG-BARU.bat` | Klik dua kali → buka versi BARU di server lokal |
 | `Jalankan-Rekap-WULG-LAMA.bat` | Klik dua kali → buka versi LAMA di server lokal |
@@ -33,45 +36,69 @@ cetak PDF dan unduh Excel.
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
 | `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
 
-## Rekap SJ (`RekapSRJ-V1.html`) → Ekspor Excel
+## Rekap → Ekspor Excel (SJ, Rekom, BYD, Hyundai, Wuling)
 
-Halaman asli: `http://13.67.47.76/bbn/tagihan/RekapSRJ-V1.html`
+Kelima halaman Rekap di server BBN dibuatkan salinan lokal **ditambah tombol
+"Ekspor Excel"**. Data tetap diambil dari server BBN; yang ditambahkan hanya
+tombol ekspornya.
 
-`RekapSRJ-V1.html` adalah salinan halaman tersebut **ditambah tombol
-"Ekspor Excel"**. Data tetap diambil dari server BBN (`r=rekap.srj`), hanya
-tombolnya yang ditambahkan di sisi halaman.
+| Halaman lokal | Halaman asli | Endpoint data | Jalankan |
+|---|---|---|---|
+| `RekapSRJ-V1.html` | `/bbn/tagihan/RekapSRJ-V1.html` | `r=rekap.srj` | `Jalankan-Rekap-SJ.bat` |
+| `RekapRekom-V1.html` | `/bbn/tagihan/RekapRekom-V1.html` | `r=notaRCV1` | `Jalankan-Rekap-Rekom.bat` |
+| `RekapBYD-V2.html` | `/bbn/tagihan/RekapBYD-V2.html` | `r=notaBYDV1` | `Jalankan-Rekap-BYD.bat` |
+| `RekapHyundai-V2.html` | `/bbn/tagihan/RekapHyundai-V2.html` | `r=notaV1&q=HYUNDAI,...` | `Jalankan-Rekap-Hyundai.bat` |
+| `RekapWuling-V2.html` | `/bbn/tagihan/RekapWuling-V2.html` | `r=notaV1&q=WULING,...` | `Jalankan-Rekap-Wuling-V2.bat` |
+
+Semua memakai pembuat Excel yang sama: `js/rekap-export.js`.
 
 ### Menjalankan
 
-```bat
-Jalankan-Rekap-SJ.bat
+Klik dua kali file `.bat` sesuai produk, lalu:
+
+```
+Pilih tanggal → View Rekap → Ekspor Excel
 ```
 
-Script akan menjalankan server lokal (`jalankan-lokal.py --page RekapSRJ-V1.html`)
-lalu membuka halaman di browser. Pilih tanggal → **View Rekap** → **Ekspor Excel**.
+Jangan buka HTML-nya lewat klik dua kali (`file://`), karena browser memblokir
+pengambilan data ke server. Harus lewat file `.bat` (server lokal + proxy `/bbn/`).
 
-Jangan buka lewat klik dua kali (`file://`), karena browser memblokir
-pengambilan data ke server. Harus lewat `Jalankan-Rekap-SJ.bat`.
+Halaman juga bisa dibuka langsung dengan tanggal tertentu:
+
+```
+http://127.0.0.1:8080/RekapBYD-V2.html?tgl=2026-12-04
+```
 
 ### Bentuk Excel
 
-Isi Excel adalah **satu tabel datar, tanpa penggabungan sel (merge)**:
+Isi Excel selalu **satu tabel datar, tanpa penggabungan sel (merge)**:
 
 ```
-Baris 1 : REKAP TAGIHAN SURAT JALAN
+Baris 1 : judul rekap (hanya di kolom A)
 Baris 2 : Periode | : dd/mm/yyyy
 Baris 3 : (kosong)
-Baris 4 : No | Biro Jasa | No. Tagihan | Tgl. Tagih | Unit |
-          Adm SPUT | Adm SJ | Jasa Biro | PPH | Sub Total
+Baris 4 : header kolom
 Baris 5..: data
 Terakhir: Jumlah Total  (angka di kolomnya masing-masing)
 ```
 
 - Tidak ada `merge cell` sama sekali, termasuk pada baris **Jumlah Total**.
-- Sub Total = Adm SPUT + Adm SJ + Jasa Biro − PPH (sama dengan tampilan layar).
 - Angka disimpan sebagai angka (bukan teks) dengan format `#,##0`.
 - Filter otomatis hanya mencakup baris header sampai data terakhir.
-- Nama file: `REKAP-SJ-<tanggal>.xlsx`.
+- Nama file: `REKAP-SJ-…`, `REKAP-REKOM-…`, `REKAP-BYD-…`, `REKAP-HYUNDAI-…`,
+  `REKAP-WULING-<tanggal>.xlsx`.
+
+Perhitungan mengikuti halaman aslinya:
+
+| Halaman | Kolom uang | Rumus |
+|---|---|---|
+| SJ | Adm SPUT, Adm SJ, Jasa Biro, PPH, Sub Total | SPUT + Adm SJ + Jasa − PPH |
+| Rekom | Adm SPUT, Adm Rekom, Jasa Biro, PPH, Sub Total | SPUT + Adm Rekom + Jasa − PPH |
+| BYD / Hyundai / Wuling | Penggantian Notice, Jasa Biro, PPH, Kurang Bayar | Notice + Jasa − PPH |
+
+Khusus BYD/Hyundai/Wuling, **Penggantian Notice** = `anotis + notis + bpkb + stck + jasa`
+(sama seperti tampilan layar), ditampilkan sebagai satu kolom di Excel agar tidak
+perlu merge header.
 
 ## BBN Online (`bbn.ikin.co.id`)
 
