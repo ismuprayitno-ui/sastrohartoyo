@@ -11,6 +11,8 @@ cetak PDF dan unduh Excel.
 | `RekapWuling-LAMA.html` | Halaman rekap (tampilan lama), tombol detail → `Lampiran-V2.html` |
 | `Lampiran-V3.html` | Halaman detail untuk pasangan BARU (16 kolom, + Ekspor Tabel Excel) |
 | `Lampiran-V2.html` | Halaman detail untuk pasangan LAMA (menimpa file di server) |
+| `RekapSRJ-V1.html` | Salinan halaman **Rekap SJ** + tombol **Ekspor Excel** (tabel datar, tanpa merge) |
+| `Jalankan-Rekap-SJ.bat` | Klik dua kali → buka `RekapSRJ-V1.html` di server lokal |
 | `Buka-BBN.url`, `Buka-BBN.bat` | Pintasan membuka **BBN Online** lewat alamat HTTP yang benar |
 | `LinkKeExcel.html` | Halaman **Tabel dari Link → Excel**: tempel satu/beberapa tautan data, pratinjau tabel, unduh Excel |
 | `PdfKeExcel.html` | Halaman **PDF → Excel**: unggah PDF rekap/lampiran (termasuk hasil scan/gambar), periksa tabel, unduh Excel |
@@ -30,6 +32,46 @@ cetak PDF dan unduh Excel.
 | `CARA-PASANG-RekapWuling-V3.txt` | Panduan pasang di server / jalankan lokal |
 | `backup/Lampiran-V2_ASLI.html` | Salinan file detail asli sebelum diperbaiki |
 | `input_transfer_wuling/` | Aplikasi input & view transfer Wuling (proyek terpisah di dalam folder) |
+
+## Rekap SJ (`RekapSRJ-V1.html`) → Ekspor Excel
+
+Halaman asli: `http://13.67.47.76/bbn/tagihan/RekapSRJ-V1.html`
+
+`RekapSRJ-V1.html` adalah salinan halaman tersebut **ditambah tombol
+"Ekspor Excel"**. Data tetap diambil dari server BBN (`r=rekap.srj`), hanya
+tombolnya yang ditambahkan di sisi halaman.
+
+### Menjalankan
+
+```bat
+Jalankan-Rekap-SJ.bat
+```
+
+Script akan menjalankan server lokal (`jalankan-lokal.py --page RekapSRJ-V1.html`)
+lalu membuka halaman di browser. Pilih tanggal → **View Rekap** → **Ekspor Excel**.
+
+Jangan buka lewat klik dua kali (`file://`), karena browser memblokir
+pengambilan data ke server. Harus lewat `Jalankan-Rekap-SJ.bat`.
+
+### Bentuk Excel
+
+Isi Excel adalah **satu tabel datar, tanpa penggabungan sel (merge)**:
+
+```
+Baris 1 : REKAP TAGIHAN SURAT JALAN
+Baris 2 : Periode | : dd/mm/yyyy
+Baris 3 : (kosong)
+Baris 4 : No | Biro Jasa | No. Tagihan | Tgl. Tagih | Unit |
+          Adm SPUT | Adm SJ | Jasa Biro | PPH | Sub Total
+Baris 5..: data
+Terakhir: Jumlah Total  (angka di kolomnya masing-masing)
+```
+
+- Tidak ada `merge cell` sama sekali, termasuk pada baris **Jumlah Total**.
+- Sub Total = Adm SPUT + Adm SJ + Jasa Biro − PPH (sama dengan tampilan layar).
+- Angka disimpan sebagai angka (bukan teks) dengan format `#,##0`.
+- Filter otomatis hanya mencakup baris header sampai data terakhir.
+- Nama file: `REKAP-SJ-<tanggal>.xlsx`.
 
 ## BBN Online (`bbn.ikin.co.id`)
 
