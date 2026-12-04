@@ -18,6 +18,8 @@
  *   RekapExcel.unduh({
  *     judul   : 'REKAP TAGIHAN BYD',
  *     periode : '04/12/2026',
+ *     // Opsional: ganti baris "Periode" dengan beberapa baris info.
+ *     // info    : [['Pelanggan', ': PT ...'], ['No. Tagihan', ': INV-...']],
  *     kepala  : ['No', 'Nama Cabang', ...],
  *     baris   : [[1, 'PT ...', ...], ...],
  *     total   : RekapExcel.totalBaris(baris, [4,5,6,7,8,9], 10),
@@ -26,6 +28,7 @@
  *     kiri    : [1, 2, 3, 4],
  *     lebar   : [6, 32, 24, ...],
  *     nama    : 'REKAP-BYD-2026-12-04.xlsx',
+ *     sheet   : 'Rekap',   // opsional, default 'Rekap'
  *     statusEl: document.getElementById('status')
  *   });
  */
@@ -160,8 +163,16 @@
 		};
 	}
 
+	function barisInfo(o) {
+		if (o.info && o.info.length) return o.info;
+		return [['Periode', ': ' + o.periode]];
+	}
+
 	function buatAoa(o) {
-		var aoa = [[o.judul], ['Periode', ': ' + o.periode], [], o.kepala.slice()];
+		var aoa = [[o.judul]];
+		barisInfo(o).forEach(function (r) { aoa.push([r[0], r[1]]); });
+		aoa.push([]);
+		aoa.push(o.kepala.slice());
 		for (var i = 0; i < o.baris.length; i++) aoa.push(o.baris[i].slice());
 		aoa.push(o.total.slice());
 		return aoa;
@@ -198,20 +209,27 @@
 			var ws = XLSX.utils.aoa_to_sheet(aoa);
 
 			var n         = o.baris.length;
-			var rKepala   = 3;            // 0-based baris header
-			var rPertama  = 4;            // 0-based baris data pertama
+			var info      = barisInfo(o);
+			var nInfo     = info.length;
+			var rKepala   = nInfo + 2;    // 0-based baris header (judul + info + kosong)
+			var rPertama  = rKepala + 1;  // 0-based baris data pertama
 			var rTotal    = rPertama + n; // 0-based baris total
 			var nKol      = o.kepala.length;
 			var kolomAkhir = XLSX.utils.encode_col(nKol - 1);
 
 			// Tanpa merger: hanya lebar kolom, tidak ada ws['!merges'].
 			ws['!cols'] = (o.lebar || []).map(function (w) { return { wch: w }; });
-			ws['!rows'] = [{ hpt: 22 }, null, null, { hpt: 26 }];
+			ws['!rows'] = [{ hpt: 22 }];
+			for (var ri = 0; ri < nInfo; ri++) ws['!rows'].push(null);
+			ws['!rows'].push(null);
+			ws['!rows'].push({ hpt: 26 });
 
-			// Judul & periode
+			// Judul & baris info (Periode / Pelanggan / No. Tagihan)
 			beriGaya(ws, 0, 0, 0, 0, { font: { bold: true, sz: 14, name: 'Arial' } });
-			beriGaya(ws, 1, 0, 1, 0, { font: { bold: true, sz: 10, name: 'Arial' } });
-			beriGaya(ws, 1, 1, 1, 1, { font: { sz: 10, name: 'Arial' } });
+			for (var rInfo = 0; rInfo < nInfo; rInfo++) {
+				beriGaya(ws, 1 + rInfo, 0, 1 + rInfo, 0, { font: { bold: true, sz: 10, name: 'Arial' } });
+				beriGaya(ws, 1 + rInfo, 1, 1 + rInfo, 1, { font: { sz: 10, name: 'Arial' } });
+			}
 
 			// Header tabel
 			beriGaya(ws, rKepala, 0, rKepala, nKol - 1, gayaKepala());
@@ -248,7 +266,7 @@
 			};
 
 			var wb = XLSX.utils.book_new();
-			XLSX.utils.book_append_sheet(wb, ws, 'Rekap');
+			XLSX.utils.book_append_sheet(wb, ws, o.sheet || 'Rekap');
 
 			var buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true });
 			unduhBlob(new Blob([buf], {

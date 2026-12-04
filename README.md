@@ -29,6 +29,9 @@ cetak PDF dan unduh Excel.
 | `Jalankan-LinkKeExcel.bat` | Klik dua kali → buka halaman Tabel dari Link → Excel di server lokal |
 | `lampiran_sj_ke_pdf_excel.py` | Buat **PDF + Excel** dari `LampiranSJ-V1.html?tagihan_id=...` |
 | `Buat-LampiranSJ.bat` | Klik dua kali → masukkan URL/tagihan_id → PDF + Excel dibuat |
+| `LampiranSJ-V1.html` | Salinan lokal **Lampiran Surat Jalan** + tombol **Ekspor Tabel Excel** (tabel datar, tanpa merge) |
+| `proses/view-tagihan-sj.html` | Salinan lokal **View Tagihan SJ**; tombol Lampiran membuka `LampiranSJ-V1.html` lokal |
+| `Jalankan-Tagihan-SJ.bat` | Klik dua kali → masukkan No. Tagihan → buka View Tagihan SJ + Lampiran di server lokal |
 | `unduh-detail-transfer.py` | Unduh semua detail transfer (`view-transfer.html`) lalu buat Excel per produk |
 | `Unduh-Detail-Transfer.bat` | Klik dua kali → jalankan unduhan detail transfer ke Excel |
 | `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
@@ -266,6 +269,57 @@ PDF mengikuti format Lampiran SJ (Pelanggan, No. Tagihan, tabel No/Tgl/Nama/Nopo
 No. Rangka/Adm SPUT/Adm Surat Jalan/Jasa Biro/PPH/Tagih, dan Jumlah Biaya).
 Excel berisi kolom yang sama secara datar, ditambah Nama, Tipe, Request, Kode Cabang,
 baris **JUMLAH TOTAL**, filter, dan format angka `#,##0`.
+
+## Tagihan SJ → Lampiran + Ekspor Tabel Excel
+
+Untuk tagihan dari menu proses BBN:
+
+```
+http://13.67.47.76/bbn/tagihan/proses/view-tagihan-sj.html?inv=<No. Tagihan>
+```
+
+Dibuat salinan lokal agar tombol **Lampiran** membuka halaman lampiran yang punya
+tombol **Ekspor Tabel Excel**:
+
+| File | Keterangan |
+|---|---|
+| `proses/view-tagihan-sj.html` | Salinan halaman View Tagihan SJ; tombol Lampiran → `/bbn/tagihan/LampiranSJ-V1.html` |
+| `LampiranSJ-V1.html` | Salinan halaman Lampiran SJ + tombol **Ekspor Tabel Excel** |
+| `Jalankan-Tagihan-SJ.bat` | Peluncur server lokal; memasukkan No. Tagihan langsung membuka halamannya |
+
+Cara pakai:
+
+```bat
+Jalankan-Tagihan-SJ.bat "INV-BYD_BSH-041226-970"
+```
+
+Atau klik dua kali, lalu masukkan nomor tagihan saat diminta. Setelah halaman
+View Tagihan SJ terbuka, klik **Lampiran**, lalu **Ekspor Tabel Excel**.
+
+Excel lampiran berisi **satu tabel datar tanpa merge cell**:
+
+```
+Baris 1 : judul lampiran (hanya di kolom A)
+Baris 2 : Pelanggan | : ...
+Baris 3 : No. Tagihan | : ...
+Baris 4 : (kosong)
+Baris 5 : header kolom
+Baris 6..: data (satu baris per kendaraan)
+Terakhir: Jumlah Total
+```
+
+Kolom: No, No. Tagihan, Pelanggan, Tgl. Order, No. PO, Nama, Nopol, No. Rangka,
+Tipe, Request, Adm SPUT, Adm Surat Jalan, Jasa Biro, PPH, Tagih, Kode Cabang.
+Angka disimpan sebagai angka dengan format `#,##0`; filter otomatis hanya mencakup
+header sampai data terakhir. Nama file: `TABEL-LAMP-<No. Tagihan>.xlsx`.
+
+Halaman ini butuh server lokal (bukan `file://`) karena data diambil lewat proxy
+`/bbn/`. Untuk membuka URL lain di server yang sama, `jalankan-lokal.py` menerima
+opsi `--open`, misalnya:
+
+```bat
+python jalankan-lokal.py --page proses/view-tagihan-sj.html --open "/bbn/tagihan/proses/view-tagihan-sj.html?inv=INV-BYD_BSH-041226-970"
+```
 
 ## Detail Transfer → Excel (per produk)
 

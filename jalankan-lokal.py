@@ -18,6 +18,8 @@ atau klik dua kali: Jalankan-Rekap.bat
 Opsi:
     python jalankan-lokal.py --port 8080
     python jalankan-lokal.py --no-browser
+    python jalankan-lokal.py --page proses/view-tagihan-sj.html \
+        --open "/bbn/tagihan/proses/view-tagihan-sj.html?inv=INV-..."
     set REKAP_UPSTREAM=http://wuling.ikin.co.id
 """
 
@@ -318,10 +320,18 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", port), RekapHandler)
     alamat = "http://127.0.0.1:%d/%s" % (port, halaman)
 
+    # --open memungkinkan membuka URL lain di server lokal yang sama,
+    # misalnya halaman tagihan dengan parameter ?inv=...
+    tujuan = ambil_arg("--open") or alamat
+    if tujuan.startswith("/"):
+        tujuan = "http://127.0.0.1:%d%s" % (port, tujuan)
+    elif "://" not in tujuan:
+        tujuan = "http://127.0.0.1:%d/%s" % (port, tujuan)
+
     print("=" * 70)
     print("  REKAP WULING - server lokal")
     print("=" * 70)
-    print("  Buka di browser : %s" % alamat)
+    print("  Buka di browser : %s" % tujuan)
     print("  Sumber data     : %s" % UPSTREAM)
     print("")
     print("  Jangan tutup jendela ini selama memakai rekap.")
@@ -332,7 +342,7 @@ def main():
     if "--no-browser" not in sys.argv:
         def buka():
             time.sleep(0.8)
-            webbrowser.open(alamat)
+            webbrowser.open(tujuan)
         threading.Thread(target=buka, daemon=True).start()
 
     try:
