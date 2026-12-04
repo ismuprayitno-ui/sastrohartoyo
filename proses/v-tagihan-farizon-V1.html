@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Tagihan Farizon - V1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+			--success-color: #28a745;
+			--success-hover: #218838;
+			--info-color: #17a2b8;
+			--info-hover: #138496;
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+            --footer-bg: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 0px;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1200px;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 0rem;
+            font-weight: 700;
+        }
+		
+		h3 {
+            text-align: center;
+			margin-top: 0px;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+		
+		/* Gabungkan input dengan selector select & button agar basic styling-nya sama */
+		select, button, input[readonly] {
+			padding: 12px 20px;
+			font-size: 14px;
+			border-radius: 10px;
+			border: 1px solid var(--border-color);
+			outline: none;
+			transition: all 0.3s ease;
+			box-sizing: border-box; /* Memastikan padding tidak merusak ukuran lebar */
+		}
+
+        /* Styling spesifik untuk field yang tidak bisa di-edit */
+		input[readonly] {
+			background-color: #f8f9fa; /* Warna sedikit lebih redup dari putih agar terlihat 'locked' */
+			min-width: 500px;
+			cursor: default; /* Menghilangkan pointer karena tidak bisa diklik untuk pilih data */
+			color: #6c757d; /* Warna teks sedikit abu-abu */
+			text-align: center;
+		}
+
+		/* Opsional: Efek saat hover agar user tahu field ini pasif */
+		input[readonly]:hover {
+			border-color: var(--border-color); /* Tetap stabil, tidak berubah seperti select aktif */
+		}
+		
+		.btn-view {
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-view:hover {
+            background-color: var(--success-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-submit {
+            background-color: var(--info-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+		
+		.btn-submit:hover {
+            background-color: var(--info-hover);
+            transform: translateY(-2px);
+        }
+		
+		.form-action {
+			margin-top: 16px;
+			text-align: center;
+		}
+
+        .table-container {
+			width: 100%;
+			height: 50vh; /* 50% dari tinggi layar */
+            overflow-x: auto;
+			overflow-y: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+			border-radius: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+			min-width: 1000px;
+			border-radius: 0;
+        }
+		
+		thead th {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+		}
+
+        th {
+            background-color: #f8fafc;
+            color: #64748b;
+            padding: 16px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
+			white-space: nowrap;
+			border-radius: 0;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+			white-space: nowrap;
+			border-radius: 0;
+        }
+
+        .text-right { text-align: right; }
+		.text-left { text-align: left; }
+
+        tfoot tr { background-color: var(--footer-bg); font-weight: 700; }
+
+        .badge-count {
+            background: var(--primary-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+		
+		select {
+			width: 250px; /* Lebar statis */
+			/* Atau gunakan min-width jika ingin bisa membesar tapi tidak mengecil dari batas ini */
+			/* min-width: 250px; */
+		}
+		
+		.with-line {
+		  border-bottom: 3px solid;
+		  padding-bottom: 5px;
+		  margin-bottom: 5px;
+		}
+		
+		/* Overlay Background dengan Blur */
+		.modal-overlay {
+			position: fixed;
+			top: 0; left: 0; width: 100%; height: 100%;
+			background: rgba(15, 23, 42, 0.7);
+			backdrop-filter: blur(5px);
+			display: none; /* Dikontrol via JS */
+			justify-content: center;
+			align-items: center;
+			z-index: 10000;
+		}
+
+		.modal-content {
+			background: white;
+			padding: 30px;
+			border-radius: 20px;
+			width: 100%;
+			max-width: 380px;
+			box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+			text-align: center;
+			animation: fadeInScale 0.3s ease-out;
+		}
+
+		@keyframes fadeInScale {
+			from { opacity: 0; transform: scale(0.95); }
+			to { opacity: 1; transform: scale(1); }
+		}
+
+		.modal-header i { color: #3182ce; margin-bottom: 10px; width: 40px; height: 40px; }
+		.modal-header h3 { font-size: 20px; color: #1a202c; margin-bottom: 5px; }
+		.modal-header p { font-size: 13px; color: #718096; margin-bottom: 25px; }
+
+		.auth-body { margin-bottom: 20px; }
+
+		/* Container field input */
+		/* Container pembungkus ikon dan input */
+		.input-field {
+			display: flex;
+			align-items: center;
+			background: #f8fafc; /* Warna background kotak */
+			border: 1.5px solid #e2e8f0;
+			border-radius: 12px;
+			margin-bottom: 20px;
+			padding: 0 15px; /* Memberi jarak ikon dari pinggir kotak */
+			transition: all 0.2s;
+		}
+
+		/* Jika input di klik, border container berubah warna */
+		.input-field:focus-within {
+			border-color: #3182ce;
+			background: #ffffff;
+			box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+		}
+
+		/* Ukuran Ikon */
+		.input-field i {
+			width: 20px;
+			height: 20px;
+			color: #a0aec0;
+			flex-shrink: 0; /* Agar ikon tidak gepeng */
+		}
+
+		/* Reset Styling Input asli agar menyatu dengan container */
+		.input-field input {
+			border: none !important;
+			background: transparent !important;
+			box-shadow: none !important;
+			padding: 14px 15px; /* 15px di sini adalah jarak antara IKON dan TEKS */
+			width: 100%;
+			font-size: 15px;
+			outline: none;
+		}
+
+		.auth-footer { display: flex; flex-direction: column; gap: 10px; }
+
+		.btn-auth {
+			background: #3182ce;
+			color: white;
+			border: none;
+			padding: 12px;
+			border-radius: 10px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: 0.3s;
+		}
+
+		.btn-auth:hover { background: #2b6cb0; }
+
+		.btn-close {
+			background: transparent;
+			color: #718096;
+			border: none;
+			font-size: 13px;
+			cursor: pointer;
+			padding: 5px;
+		}
+
+		.btn-close:hover { color: #2d3748; text-decoration: underline; }
+		
+		.success-overlay {
+			position: fixed;
+			top: 0; left: 0; width: 100%; height: 100%;
+			background: rgba(255, 255, 255, 0.95); /* Putih bersih transparan */
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			z-index: 10000;
+			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+		}
+
+		.success-card {
+			background: white;
+			padding: 40px;
+			border-radius: 20px;
+			box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+			text-align: center;
+			max-width: 400px;
+			width: 90%;
+			animation: fadeInUp 0.5s ease-out;
+		}
+
+		/* Animasi Icon Centang */
+		.success-icon { width: 80px; height: 80px; margin: 0 auto 20px; }
+		.success-circle { stroke: #28a745; stroke-width: 2; stroke-dasharray: 166; stroke-dashoffset: 166; animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards; }
+		.success-check { stroke: #28a745; stroke-width: 3; stroke-dasharray: 48; stroke-dashoffset: 48; animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards; }
+
+		@keyframes stroke { 100% { stroke-dashoffset: 0; } }
+		@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+		.success-card h2 { color: #333; margin-bottom: 10px; }
+		.success-card p { color: #666; margin-bottom: 30px; }
+
+		.btn-done {
+			background: #28a745;
+			color: white;
+			border: none;
+			padding: 12px 35px;
+			border-radius: 25px;
+			font-size: 16px;
+			cursor: pointer;
+			transition: background 0.3s;
+		}
+
+		.btn-done:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 class="with-line">Tagihan BBN Farizon</h2>
+	<h3 id="invoiceID">INV-001</h4>
+
+    <div class="action-bar">
+		<input type="hidden" id="guid" value="0">
+		<input type="hidden" id="namaUser" value="0">
+		<input type="hidden" id="taskID" value="0">
+		<input type="hidden" id="eventID" value="0">
+		<input type="hidden" id="taskState" value="0">
+        <input type="text" id="optCabang" value="Cabang Jakarta" data-code="JKT001" readonly>
+		<input type="text" id="optBiro" value="Biro Jasa Utama" data-code="B-202" readonly>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th class="text-left">Nama</th>
+                    <th class="text-left">No. Rangka</th>
+                    <th class="text-right">STNK</th>
+                    <th class="text-right">BPKB</th>
+                    <th class="text-right">STCK</th>
+					<th class="text-right">Lain-lain</th>
+                    <th class="text-right">Adm PNBP</th>
+					<th class="text-right">Jasa Biro</th>
+					<th class="text-right">PPH</th>
+                    <th class="text-right">Jml. Tagih</th>
+                </tr>
+            </thead>
+            <tbody id="mainTableBody"></tbody>
+            <tfoot id="mainTableFooter"></tfoot>
+        </table>
+    </div>
+	
+	<!-- Tombol submit di bawah tabel -->
+    <div class="form-action">
+		<button type="button" class="btn-view" onclick="suratTagih()">Permohonan</button>
+		<button type="button" class="btn-view" onclick="lampiranTagih()">Lampiran</button>
+		<button type="button" class="btn-view" onclick="notaTagih()">Kwitansi</button>
+		<button type="button" class="btn-submit" onclick="autentikasiSubmit()">Submit</button>
+    </div>
+</div>
+
+<div id="authPopup" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <i data-lucide="shield-check"></i>
+            <h3>Autentikasi User</h3>
+            <p>Masukkan kredensial Anda untuk mengakses sistem</p>
+        </div>
+        
+        <div class="auth-body">
+            <div class="input-field">
+                <i data-lucide="user"></i>
+                <input type="text" id="username" placeholder="Username">
+            </div>
+            <div class="input-field">
+                <i data-lucide="lock"></i>
+                <input type="password" id="password" placeholder="Password">
+            </div>
+        </div>
+
+        <div class="auth-footer">
+            <button type="button" class="btn-auth" onclick="prosesLogin()">
+                <span>Autentikasi</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="successPage" class="success-overlay" style="display:none;">
+    <div class="success-card">
+        <div class="success-icon">
+            <svg viewBox="0 0 52 52">
+                <circle class="success-circle" cx="26" cy="26" r="25" fill="none"/>
+                <path class="success-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+            </svg>
+        </div>
+        <h2>Submit Berhasil!</h2>
+        <p>Tagihan Anda telah berhasil diproses ke sistem.</p>
+		<button class="btn-done" onclick="tutupHalaman()">Selesai</button>
+    </div>
+</div>
+
+<script>
+    
+    /* =========================
+	   TAMPILAN DATA & ACTION
+	========================= */
+
+	function formatRupiah(angka) {
+		return new Intl.NumberFormat('id-ID').format(angka);
+	}
+
+	function tampilkanKeTabel(tagihanData) {
+		const tbody = document.getElementById('mainTableBody');
+		const tfoot = document.getElementById('mainTableFooter');
+		let htmlBody = '';
+		
+		// Initialize totals for each column
+			let totalStnk = 0;
+			let totalBpkb = 0;
+			let totalStck = 0;
+			let totalLainLain = 0;
+			let totalBiayaProses = 0;
+			let totalPph = 0;
+			let totalJumlahTagih = 0;
+			let totalJasa = 0;
+
+			//let jasa = 150000;
+
+		tagihanData.forEach((data, index) => {
+//kode_produk,biro,cabang,notis,bpkb,stck,jasa,pph,dp,tgl_dp,
+//kode_transaksi,keterangan,nama,no_spk,prog_i,prog,request,
+//kode_area,tipe,penagih,dealer,anotis
+				
+			//let pph = (2 * jasa) / 100;
+				
+				//const biayaProses = parseInt(data.jasa, 10) - jasa;
+				const adm_pnbp = parseInt(data.jasa, 10);
+				const jasa = parseInt(data.sub_total, 10);
+				const pph = parseInt(data.pph, 10);
+				const stnk = parseInt(data.notis, 10);
+				const bpkb = parseInt(data.bpkb, 10);
+				const stck = parseInt(data.stck, 10);
+				const lain = parseInt(data.anotis, 10);
+				
+				const jmlTagih = (
+					parseInt(data.notis, 10) + lain + bpkb + stck + adm_pnbp + jasa - pph
+				);
+				/*
+				const jmlTagih = (
+					parseInt(data.notis, 10) + 
+					parseInt(data.anotis, 10) + 
+					parseInt(data.bpkb, 10) + 
+					parseInt(data.stck, 10) + 
+					biayaProses + jasa - pph
+					//parseInt(data.jasa, 10) - 
+					//parseInt(data.pph, 10)
+				);
+				*/
+
+			// Update totals
+			totalStnk += stnk;
+			//totalProg += parseInt(data.prog, 10);
+			totalBpkb += parseInt(data.bpkb, 10);
+			totalStck += parseInt(data.stck, 10);
+			totalLainLain += parseInt(data.anotis, 10);
+			totalBiayaProses += adm_pnbp;
+			totalJasa += jasa;
+			totalPph += pph;
+			totalJumlahTagih += jmlTagih;
+
+			htmlBody += `
+				<tr>
+					<td>${index + 1}</td>
+					<td class="text-left">${data.nama}</td>
+					<td class="text-left">${data.kode_produk}</td>
+					<td class="text-right">${formatRupiah(stnk)}</td>
+					<td class="text-right">${formatRupiah(bpkb)}</td>
+					<td class="text-right">${formatRupiah(stck)}</td>
+					<td class="text-right">${formatRupiah(lain)}</td>
+					<td class="text-right">${formatRupiah(adm_pnbp)}</td>
+					<td class="text-right">${formatRupiah(jasa)}</td>
+					<td class="text-right">${formatRupiah(pph)}</td>
+					<td class="text-right">${formatRupiah(jmlTagih)}</td>
+				</tr>
+			`;
+		});
+
+		tbody.innerHTML = htmlBody;
+
+		// Render Footer untuk Total
+		tfoot.innerHTML = `
+			<tr>
+				<td colspan="3" class="text-right">TOTAL</td>
+				<td class="text-right">${formatRupiah(totalStnk)}</td>
+				<td class="text-right">${formatRupiah(totalBpkb)}</td>
+				<td class="text-right">${formatRupiah(totalStck)}</td>
+				<td class="text-right">${formatRupiah(totalLainLain)}</td>
+				<td class="text-right">${formatRupiah(totalBiayaProses)}</td>
+				<td class="text-right">${formatRupiah(totalJasa)}</td>
+				<td class="text-right">${formatRupiah(totalPph)}</td>
+				<td class="text-right">${formatRupiah(totalJumlahTagih)}</td>
+			</tr>
+		`;
+	};
+
+	/* =========================
+	   INITIALIZE
+	========================= */
+	window.onload = async () => {
+		lucide.createIcons();
+		// 1. Ambil nomor tagihan dari URL (misal: ?inv=INV-123)
+		const urlParams = new URLSearchParams(window.location.search);
+		const noInv = urlParams.get('inv') || "INV-888"; // Fallback jika kosong
+		
+		document.getElementById('invoiceID').innerText = noInv;
+		getDataTagihan(noInv);
+	};
+	
+	/* =========================
+	   GET DATA TAGIHAN
+	========================= */
+	async function getDataTagihan(noInv) {
+		try {
+			// 2. Ganti URL_API_KAMU dengan endpoint yang sesuai
+			//const response = await fetch(`URL_API_KAMU?inv=${noInv}`);
+			const response = await fetch(`/bbn/wfs.jsp?r=farizon.bill&q=${noInv}`);
+			const data = await response.json();
+			console.log(data);
+
+			if (data.length > 0) {
+				// 3. Isi Field Input Readonly dari data pertama
+				const firstItem = data[0];
+				
+				const optCabang = document.getElementById('optCabang');
+				optCabang.value = firstItem.cabang; // Menampilkan Nama
+				optCabang.dataset.code = "-"; // Menyimpan Kode
+
+				const optBiro = document.getElementById('optBiro');
+				optBiro.value = firstItem.biro;
+
+				// 4. Tampilkan ke Tabel
+				tampilkanKeTabel(data);
+			}
+
+		} catch (error) {
+			console.error("Gagal mengambil data:", error);
+			alert("Gagal memuat data tagihan.");
+		}
+	}
+	
+	
+	/* =========================
+	   POPUP Function
+	========================= */
+	
+	async function autentikasiSubmit() {
+	
+			const payload = [];
+			const invoiceID = document.getElementById('invoiceID').innerText;
+			//window.location.href = `./kirim-email-farizon.html?batch=${invoiceID}`;
+		
+			payload.push({
+				TARGET: "FARIZONMAIL",
+				PARAMS: [invoiceID].join(",")
+			});
+			
+			submitData(payload).then(hasil => {
+				localStorage.setItem(invoiceID, JSON.stringify(hasil));
+				window.location.href = `./kirim-email-farizon.html?batch=${invoiceID}`;
+			});
+		
+	}
+	
+	async function submitData(payload) {
+		// Validasi sederhana
+		if (payload.length === 0) {
+			alert("Tidak ada email untuk dikirim");
+			return null;
+		}
+		
+		//console.log(payload);
+
+		try {
+			const response = await fetch('/bbn/bbn-data.jsp', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify(payload)
+			});
+
+			// Ambil JSON dari server
+			const result = await response.json();
+
+			// Return hasil JSON
+			return result;
+		} catch(error) {
+			console.error(error);
+			return {
+				success: false,
+				message: "Gagal mengirim email"
+			};
+		}
+
+	}
+	
+	async function autentikasiSubmitV1() {
+		const task_state = document.getElementById('taskState').value;
+		
+		if (task_state === "1") {
+			const token = localStorage.getItem("userToken");
+			if (token) {
+				// Jika ada token, coba validasi ke server
+				const success = await ambilInfoUser(token);
+				
+				if (!success) {
+					// Jika token ada tapi server bilang gak valid (expired), munculkan popup
+					// tampilkanPopupAuth();
+					document.getElementById('authPopup').style.display = 'flex';
+				} else {
+					// Jika sukses, biarkan popup tertutup (display: none)
+					console.log("Login otomatis berhasil");
+					submitTask();
+				}
+			} else {
+				// Jika tidak ada token sama sekali, langsung munculkan popup
+				//tampilkanPopupAuth();
+				document.getElementById('authPopup').style.display = 'flex';
+			}
+		} else {
+			alert("Sudah Submit");
+		}
+		
+	}
+	
+	async function ambilInfoUser(token) {
+		const url = `/bbn/wfs.jsp?r=user.info&q=${token}`;
+		try {
+			const resp = await fetch(url);
+			console.log(resp)
+			
+			// Pastikan response oke (status 200-299)
+			if (!resp.ok) return false;
+
+			const data = await resp.json();
+			
+			// Periksa apakah data user benar-benar ada
+			// Cek apakah data adalah array DAN pastikan ada isinya (length > 0)
+			if (Array.isArray(data) && data.length > 0) {
+				// Jalankan kode jika data ditemukan
+				const userInfo = data[0];
+				document.getElementById('namaUser').innerText = userInfo.DISPLAYNAME;
+				document.getElementById('namaUser').value = userInfo.DISPLAYNAME;
+				document.getElementById('guid').value = token;
+				return true; 
+			} else {
+				// Jika data adalah [] (kosong), maka masuk ke sini
+				console.warn("Token valid tapi data user tidak ditemukan (Array Kosong).");
+				return false; // Ini akan memicu popup login muncul
+			} // Data tidak lengkap/invalid
+		} catch (e) {
+			console.error("Info error:", e);
+			return false; // Error koneksi/CORS
+		}
+	}
+
+	async function prosesLogin() {
+		console.log("Memulai proses autentikasi...");
+		
+		const u = document.getElementById('username').value;
+		const p = document.getElementById('password').value;
+		const btn = document.querySelector('.btn-auth');
+
+		if (!u || !p) {
+			alert("Isi username dan password!");
+			return;
+		}
+
+		// Animasi Loading
+		btn.innerHTML = "Memproses...";
+		btn.disabled = true;
+
+		const url = `/bbn/mylog.jsp?u=${encodeURIComponent(u)}&p=${encodeURIComponent(p)}`;
+
+		try {
+			const response = await fetch(url);
+			const result = await response.json();
+
+			// CEK VALIDASI: Jika loginReturn ada dan tidak kosong
+			if (result.loginReturn && result.loginReturn !== "") {
+				
+				// 1. Simpan token ke localStorage
+				localStorage.setItem("userToken", result.loginReturn);
+				
+				// 2. Simpan ke hidden input jika ada
+				if (document.getElementById('guid')) {
+					document.getElementById('guid').value = result.loginReturn;
+				}
+				
+				// 3. Ambil nama user untuk ditampilkan di UI
+				await ambilInfoUser(result.loginReturn);
+
+				// Perubahan UI Sukses
+				btn.style.background = "#38a169";
+				btn.innerHTML = "Berhasil!";
+
+				// 4. Tutup popup setelah delay singkat
+				setTimeout(() => {
+					closePopup();
+					// Opsional: reset tombol ke keadaan semula jika popup dibuka lagi nanti
+					resetBtn(btn);
+				}, 800);
+				submitTask();
+			} else {
+				alert("Gagal: Username atau Password salah");
+				resetBtn(btn);
+			}
+		} catch (err) {
+			console.error("Fetch Error:", err);
+			alert("Koneksi gagal. Cek jaringan atau console.");
+			resetBtn(btn);
+		}
+	}
+	
+	function closePopup() {
+		document.getElementById('authPopup').style.display = 'none';
+	}
+	
+	async function submitTask() {
+		// Ambil nilai dari input hidden di HTML
+		const token = document.getElementById('guid').value;
+		const idt = document.getElementById('taskID').value;
+		
+		
+		// URL untuk setDone
+		const submitUrl = `/bbn/set-done.jsp?g=${token}&t=${idt}`;
+		try {
+			const response = await fetch(submitUrl);
+			const data = await response.json();
+			// Cek kembalian setDone (berupa string "true" atau "false")
+			if (data.setDone === "true") {
+				document.getElementById('successPage').style.display = 'flex';
+			} else {
+				alert("Gagal submit: Status setDone bernilai false.");
+			}
+		} catch (error) {
+			console.error("Error Submit:", error);
+			alert("Terjadi kesalahan saat mengirim data task.");
+		}
+		
+	}
+	
+	/* =========================
+	   Proses Cetak Tagihan
+	========================= */
+	
+	function suratTagih() {
+		const id = document.getElementById("invoiceID").textContent;
+		window.open("http://wuling.ikin.co.id/bbn/tagihan/Surat-Farizon.html?tagihan_id="+id);
+	}
+	
+	function lampiranTagih() {
+		const id = document.getElementById("invoiceID").textContent;
+		// Lewat server lokal: buka salinan lampiran yang punya tombol Ekspor Tabel Excel.
+		// Kalau file dibuka langsung (file://), pakai halaman asli di server.
+		const url = (location.protocol === 'file:')
+			? "http://wuling.ikin.co.id/bbn/tagihan/LampFarizon.html?tagihan_id=" + encodeURIComponent(id)
+			: "/bbn/tagihan/LampFarizon.html?tagihan_id=" + encodeURIComponent(id);
+		window.open(url);
+	}
+	
+	function notaTagih() {
+		const id = document.getElementById("invoiceID").textContent;
+		window.open("http://wuling.ikin.co.id/bbn/tagihan/Nota-Farizon.html?tagihan_id="+id);
+	}
+	
+	/* =========================
+	   Proses Berakhhir
+	========================= */
+	
+	function tutupHalaman() {
+		// Mencoba menutup tab
+		window.close();
+
+		// Jika window.close() gagal (karena tab dibuka manual oleh user),
+		// kita berikan fallback/alternatif:
+		setTimeout(() => {
+			if (!window.closed) {
+				alert("Proses selesai. Silahkan tutup tab ini secara manual.");
+				// Atau redirect ke halaman utama jika gagal tutup
+				// window.location.href = "index.jsp"; 
+			}
+		}, 500);
+	}
+	
+	
+</script>
+
+</body>
+</html>

@@ -32,6 +32,9 @@ cetak PDF dan unduh Excel.
 | `LampiranSJ-V1.html` | Salinan lokal **Lampiran Surat Jalan** + tombol **Ekspor Tabel Excel** (tabel datar, tanpa merge) |
 | `proses/view-tagihan-sj.html` | Salinan lokal **View Tagihan SJ**; tombol Lampiran membuka `LampiranSJ-V1.html` lokal |
 | `Jalankan-Tagihan-SJ.bat` | Klik dua kali → masukkan No. Tagihan → buka View Tagihan SJ + Lampiran di server lokal |
+| `LampBYD-V2.html`, `LampFarizon.html`, `LampiranRC-V1.html` | Salinan lampiran **BYD / Farizon / Rekom** + tombol **Ekspor Tabel Excel** |
+| `proses/v-tagihan-{wuling,hyundai,byd,farizon}-V1.html`, `proses/v-tagihan-rekom.html` | Salinan View Tagihan tiap brand; tombol Lampiran membuka salinan lokal |
+| `Jalankan-Tagihan-BBN.bat` | Satu pintu: pilih brand (1–6) + No. Tagihan → buka View Tagihan di server lokal |
 | `unduh-detail-transfer.py` | Unduh semua detail transfer (`view-transfer.html`) lalu buat Excel per produk |
 | `Unduh-Detail-Transfer.bat` | Klik dua kali → jalankan unduhan detail transfer ke Excel |
 | `Jalankan-PdfKeExcel.bat` | Klik dua kali → buka halaman PDF → Excel di server lokal |
@@ -320,6 +323,63 @@ opsi `--open`, misalnya:
 ```bat
 python jalankan-lokal.py --page proses/view-tagihan-sj.html --open "/bbn/tagihan/proses/view-tagihan-sj.html?inv=INV-BYD_BSH-041226-970"
 ```
+
+## Semua akses tagihan (Wuling, Hyundai, BYD, Farizon, SJ, Rekom)
+
+Menu proses BBN punya enam pintu tagihan. Semuanya dibuatkan salinan lokal
+supaya tombol **Lampiran** membuka salinan lampiran yang punya tombol
+**Ekspor Tabel Excel** (tabel datar, tanpa merge cell):
+
+| Brand | View Tagihan lokal | Lampiran lokal | Endpoint data |
+|---|---|---|---|
+| Wuling | `proses/v-tagihan-wuling-V1.html?inv=...` | `Lampiran-V2.html` | `r=lampiran&q=` |
+| Hyundai | `proses/v-tagihan-hyundai-V1.html?inv=...` | `Lampiran-V2.html` | `r=lampiran&q=` |
+| BYD | `proses/v-tagihan-byd-V1.html?inv=...` | `LampBYD-V2.html` | `r=lampiranBYD&q=` |
+| Farizon | `proses/v-tagihan-farizon-V1.html?inv=...` | `LampFarizon.html` | `r=farizon.bill&q=` |
+| Surat Jalan | `proses/view-tagihan-sj.html?inv=...` | `LampiranSJ-V1.html` | `r=lampiranSRJ&q=` |
+| Rekom | `proses/v-tagihan-rekom.html?batch=...` | `LampiranRC-V1.html` | `r=lampiranRC&q=` |
+
+Wuling dan Hyundai memakai halaman `Lampiran-V2.html` yang sama karena field
+dan endpoint datanya identik.
+
+Cara pakai (satu pintu):
+
+```bat
+Jalankan-Tagihan-BBN.bat
+```
+
+Pilih nomor brand, lalu masukkan No. Tagihan. Bisa juga langsung:
+
+```bat
+Jalankan-Tagihan-BBN.bat 1 TGHBJ-BSC-110926-7090
+Jalankan-Tagihan-BBN.bat 3 TGHBJ-BYD_BSC-110926-292
+Jalankan-Tagihan-BBN.bat 6 INV-F_PST-110926-4
+```
+
+Setelah View Tagihan terbuka, klik **Lampiran**, lalu **Ekspor Tabel Excel**.
+Semua halaman harus dibuka lewat server lokal (`jalankan-lokal.py`), bukan
+`file://`, karena data diambil lewat proxy `/bbn/`.
+
+Excel yang dihasilkan selalu satu tabel datar:
+
+```
+Baris 1 : judul lampiran (hanya di kolom A)
+Baris 2 : Pelanggan | : ...
+Baris 3 : No. Tagihan | : ...
+Baris 4 : (kosong)
+Baris 5 : header kolom
+Baris 6..: data (satu baris per kendaraan)
+Terakhir: Jumlah Total
+```
+
+Kolom Wuling/Hyundai/Farizon: No, No. Surat Tugas, SPK, Nama, No. Rangka, STNK,
+PROG, BPKB+STCK+TCKB, LAIN-LAIN, Adm PNBP, Jasa Biro, PPH, Jumlah Tagih,
+Provinsi, Request, Tipe. BYD sama, hanya kolom **PROG** diganti **REKOM**.
+Rekom memakai 14 kolom: No, No. Tagihan, Pelanggan, Tgl. Order, No. PO, Nama,
+No. Rangka, Request, Adm SPUT, Adm Rekom, Jasa Biro, PPH, Tagih, Kode Cabang.
+
+Angka disimpan sebagai angka dengan format `#,##0`; filter otomatis hanya
+mencakup header sampai data terakhir. Nama file: `TABEL-LAMP-<No. Tagihan>.xlsx`.
 
 ## Detail Transfer → Excel (per produk)
 

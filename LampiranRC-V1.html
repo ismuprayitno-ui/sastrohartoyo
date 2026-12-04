@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+	<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<!-- Library lokal: PDF + Excel (tanpa internet) -->
+	<script src="js/html2pdf.bundle.min.js"></script>
+	<script src="js/xlsx.bundle.js"></script>
+	<script src="js/rekap-export.js"></script>
+    <title>Lampiran Tagihan</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            width: 100%;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: left;
+            margin-bottom: -10px;
+        }
+        .header h1 {
+            font-size: 20px;
+        }
+		
+		#table-0 table {
+			border: none;
+			width: 100%;
+		}
+
+		#table-0 th {
+			border: none;
+			padding-top: 2px;
+			padding-bottom: 2px;
+			font-size: 13px;
+		}
+		
+		#table-0 th:first-child {
+			width: 90px;
+			text-align: left;
+		}
+		
+		#table-0 th:last-child {
+			width: 1051px;
+			text-align: left;
+		}
+
+        #table-1 table {
+            width: 100%;
+			table-layout: fixed;    /* Lebar kolom disesuaikan dengan isi */
+			border-collapse: collapse; /* Menggabungkan border menjadi satu pada tabel dan sel */
+			//border: 1px solid black;
+        }
+		
+        #table-1 th, #table-1 td {
+			border: 1px solid black; /* Menambahkan border pada setiap sel tabel */
+			font-size: 10px;
+            padding: 5px;
+        }
+		
+        #table-1 th, #table-1 td {
+			border: 1px solid black; /* Menambahkan border pada setiap sel tabel */
+			font-size: 10px;
+            padding: 5px;
+        }
+		
+        #table-1 th {
+			text-align: center;
+            background-color: #f2f2f2;
+        }
+		
+		#table-1 th,
+		#table-1 td {
+			border: 1px solid black;
+			font-size: 10px;
+			padding: 5px;
+			word-wrap: break-word;
+			overflow-wrap: break-word;
+			vertical-align: top;
+		}
+
+		#table-1 th {
+			text-align: center;
+			background-color: #f2f2f2;
+		}
+
+		/* No */
+		#table-1 th:nth-child(1),
+		#table-1 td:nth-child(1) {
+			width: 2%;
+			text-align: center;
+		}
+
+		/* Tanggal */
+		#table-1 th:nth-child(2),
+		#table-1 td:nth-child(2) {
+			width: 6%;
+			text-align: center;
+		}
+
+		/* Nama */
+		#table-1 th:nth-child(3),
+		#table-1 td:nth-child(3) {
+			width: 38%;
+		}
+
+		/* Adm SPUT */
+		#table-1 th:nth-child(4),
+		#table-1 td:nth-child(4) {
+			width: 6%;
+		}
+
+		/* Adm Surat Jalan */
+		#table-1 th:nth-child(5),
+		#table-1 td:nth-child(5) {
+			width: 7%;
+		}
+
+		/* Jasa */
+		#table-1 th:nth-child(6),
+		#table-1 td:nth-child(6) {
+			width: 5%;
+		}
+
+		/* PPH */
+		#table-1 th:nth-child(7),
+		#table-1 td:nth-child(7) {
+			width: 5%;
+		}
+
+		/* Tagih */
+		#table-1 th:nth-child(8),
+		#table-1 td:nth-child(8) {
+			width: 8%;
+		}
+		
+		#table-1 td span {
+			display: inline-block; /* Mengubah <span> menjadi elemen blok inline */
+			width: 100%; /* Membuat <span> mengisi lebar sel <td> */
+			word-wrap: break-word; /* Memastikan teks panjang tidak meluber */
+			text-align: left;
+			background: lightgray;
+			//height: 10px;
+			//margin-top: 3px;
+			//padding-top: 3px;
+			//padding-bottom: 0px;
+			//border-top: 1px solid black
+		}
+		
+		.td-span {
+            background: lightgray;
+        }
+		
+        .total {
+            font-weight: bold;
+        }
+		
+		.currency {
+          text-align: right;
+        }
+		
+		.next-header {
+          text-align: center;
+		  background-color: #f2f2f2;
+		  font-weight: bold;
+        }
+		
+		button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+		
+		#oldVersion {
+		  background-color: #e53935;   /* merah */
+		  color: #fff;
+		  border: none;
+		  padding: 8px 15px;
+		  font-size: 14px;
+		  border-radius: 4px;
+		  cursor: pointer;
+		  transition: background-color 0.2s ease, transform 0.1s ease;
+		}
+
+		/* Saat hover */
+		#oldVersion:hover {
+		  background-color: #c62828;   /* merah lebih gelap */
+		}
+
+		/* Saat diklik */
+		#oldVersion:active {
+		  background-color: #b71c1c;   /* merah lebih gelap lagi */
+		  transform: scale(0.97);      /* efek ditekan */
+		}
+
+		#exportExcelTable {
+		  background-color: #1565c0;   /* biru */
+		}
+
+		#exportExcelTable:hover {
+		  background-color: #0d47a1;
+		}
+
+		#status {
+		  margin-left: 8px;
+		  font-size: 12px;
+		  color: #2e7d32;
+		}
+
+		#status.warn { color: #b26a00; }
+		#status.error { color: #c62828; }
+    </style>
+</head>
+<body>
+	<div style="border-bottom: 5px solid #000;padding-top: 8px;padding-bottom: 5px;margin-bottom: 20px;">
+		<button id="downloadPDF">Unduh PDF</button>
+		<button id="previewPDF">Preview PDF</button>
+		<button id="exportExcelTable">Ekspor Tabel Excel</button>
+		<button id="oldVersion">Versi Sebelumnya</button>
+		<span id="status"></span>
+	</div>
+    <div id="content-to-pdf" class="container">
+        <div class="header">
+            <h1>Lampiran Tagihan Rekom</h1>
+        </div>
+
+        <div id="table-0">
+			<table>
+				<thead>
+					<tr>
+						<th>Pelanggan</th>
+						<th id="A"></th>
+					</tr>
+					<tr>
+						<th>No. Tagihan</th>
+						<th id="B"></th>
+					</tr>
+				</thead>
+			</table>
+		</div>
+		<div id="table-1">
+			<table id="tagihanTable">
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>Tgl. Order</th>
+						<th colspan="2" >Nama</th>
+						<th>Adm SPUT</th>
+						<th>Adm Rekom</th>
+						<th>Jasa Biro</th>
+						<th>PPH</th>
+						<th>Tagih</th>
+					</tr>
+				</thead>
+				<tbody>
+					<!-- Data will be inserted here by JavaScript -->
+				</tbody>
+			</table>
+		</div>
+    </div>
+
+    <script>
+	
+		// 1. Fungsi untuk mengambil parameter dari URL
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+		var angka = (window.RekapExcel && RekapExcel.toInt) || function (v) {
+			var n = parseInt(v, 10);
+			return isNaN(n) ? 0 : n;
+		};
+
+		// Data datar terakhir untuk ekspor Excel.
+		var lampiranData = null;
+		
+		// 2. Fetch data berdasarkan parameter dari URL
+        async function fetchTagihanData(noTagihan) {
+            try {
+                const response = await fetch(`/bbn/wfs.jsp?r=lampiranRC&q=${noTagihan}`);
+                if (response.ok) {
+                    //const data = await response.json();
+					const text = await response.text(); // baca mentah dulu
+					const cleanText = text.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
+					const data = JSON.parse(cleanText);
+					//const data = JSON.parse(text); // parse manual
+                    //renderContent(noTagihan, data);
+                    renderContent(noTagihan, data); // Setelah data diterima, render konten
+                } else {
+                    console.error("Gagal mengambil data tagihan:", response.statusText);
+                }
+            } catch (error) {
+                console.error("Terjadi kesalahan:", error);
+            }
+        }
+		
+		function renderContent(noTagihan, tagihanData) {
+			if (!tagihanData || tagihanData.length === 0) {
+				alert("Data tagihan tidak ditemukan: " + noTagihan);
+				return;
+			}
+			const tbody = document.querySelector("#tagihanTable tbody");
+
+			// Clear tbody jika render ulang
+			tbody.innerHTML = "";
+
+			// Header info
+			const firstData = tagihanData[0];
+
+			document.getElementById("A").textContent = `: ${firstData.tertagih}`;
+			document.getElementById("B").textContent = `: ${firstData.no_tagihan}`;
+
+			lampiranData = {
+				id: firstData.no_tagihan || noTagihan,
+				pelanggan: firstData.tertagih || "",
+				rows: []
+			};
+
+			// Total
+			let totalReqVal = 0;
+			let totalBiaya = 0;
+			let totalJasa = 0;
+			let totalPPH = 0;
+
+			let processedRows = 0;
+			let nomor = 1;
+
+			tagihanData.forEach((data) => {
+
+				// Render table row
+				const biaya = parseInt(data.biaya, 10);
+				const req = parseInt(data.req_val, 10);
+				const jasa = parseInt(data.jasa_biro, 10);
+				const pph = parseInt(data.pph, 10);
+				const jmlTagih = (req + biaya + jasa - pph);
+
+				// Simpan baris datar untuk Excel (satu baris = satu kendaraan)
+				lampiranData.rows.push({
+					no: nomor,
+					no_tagihan: data.no_tagihan || noTagihan,
+					pelanggan: firstData.tertagih || "",
+					tgl_order: data.tgl_order || "",
+					no_po: data.no_po || "",
+					nama: data.nama || "",
+					rangka: data.id_produk || "",
+					request: data.keterangan || "",
+					req_val: req,
+					biaya: biaya,
+					jasa_biro: jasa,
+					pph: pph,
+					tagih: jmlTagih,
+					kode_cabang: data.kode_cabang || ""
+				});
+
+				/*
+				=========================
+				ROW PERTAMA
+				=========================
+				*/
+
+				const row = document.createElement("tr");
+
+				// No
+				const tdNo = document.createElement("td");
+				tdNo.rowSpan = 2;
+				tdNo.textContent = nomor;
+				row.appendChild(tdNo);
+
+				// Tanggal
+				const tdTgl = document.createElement("td");
+				tdTgl.rowSpan = 2;
+				tdTgl.style.textAlign = "center";
+				tdTgl.textContent = data.tgl_order;
+				row.appendChild(tdTgl);
+
+				// Nama
+				const tdNama = document.createElement("td");
+				tdNama.colSpan = 2;
+				tdNama.textContent = data.nama || "-";
+				row.appendChild(tdNama);
+
+				// No rangka
+				const tdRangka = document.createElement("td");
+				tdRangka.colSpan = 5;
+				tdRangka.textContent = data.id_produk;
+				// style
+				tdRangka.style.textAlign = "center";
+				tdRangka.style.backgroundColor = "#e0e0e0";
+				row.appendChild(tdRangka);
+
+				tbody.appendChild(row);
+
+				/*
+				=========================
+				ROW KEDUA
+				=========================
+				*/
+
+				const row2 = document.createElement("tr");
+				
+				// No. PO
+				const tdTipe = document.createElement("td");
+				tdTipe.style.backgroundColor = "#e0e0e0";
+				tdTipe.className = "td-span";
+
+				const spanTipe = document.createElement("span");
+				spanTipe.style.backgroundColor = "#e0e0e0";
+				spanTipe.textContent = `No. PO : ${data.no_po}`;
+				tdTipe.appendChild(spanTipe);
+				row2.appendChild(tdTipe);
+
+				// Request
+				const tdRequest = document.createElement("td");
+				tdRequest.style.backgroundColor = "#e0e0e0";
+				tdRequest.className = "td-span";
+
+				const spanRequest = document.createElement("span");
+				spanRequest.style.backgroundColor = "#e0e0e0";
+				spanRequest.textContent = `Request : ${(data.keterangan || "").substring(0, 20)}`;
+				tdRequest.appendChild(spanRequest);
+				row2.appendChild(tdRequest);
+
+				
+				// Adm SPUT
+				const tdReqVal = document.createElement("td");
+				tdReqVal.className = "currency";
+				tdReqVal.textContent = parseInt(data.req_val, 10).toLocaleString("id-ID");
+				row2.appendChild(tdReqVal);
+
+				// Adm Rekom
+				const tdBiaya = document.createElement("td");
+				tdBiaya.className = "currency";
+				tdBiaya.textContent = biaya.toLocaleString("id-ID");
+				row2.appendChild(tdBiaya);
+
+				// Jasa
+				const tdJasa = document.createElement("td");
+				tdJasa.className = "currency";
+				tdJasa.textContent = jasa.toLocaleString("id-ID");
+				row2.appendChild(tdJasa);
+
+				// PPH
+				const tdPPH = document.createElement("td");
+				tdPPH.className = "currency";
+				tdPPH.textContent = pph.toLocaleString("id-ID");
+				row2.appendChild(tdPPH);
+
+				// Tagih
+				const tdTagih = document.createElement("td");
+				tdTagih.className = "currency";
+				tdTagih.textContent = jmlTagih.toLocaleString("id-ID");
+				row2.appendChild(tdTagih);
+				
+				tbody.appendChild(row2);
+
+				/*
+				=========================
+				PAGINATION MANUAL
+				=========================
+				*/
+
+				processedRows++;
+				/*
+				=========================
+				TOTAL
+				=========================
+				*/
+
+				totalReqVal += req;
+				totalBiaya += biaya;
+				totalJasa += jasa;
+				totalPPH += pph;
+
+				nomor++;
+			});
+
+			/*
+			=========================
+			TOTAL ROW
+			=========================
+			*/
+
+			const kurangBayar =
+				totalReqVal +
+				(totalBiaya + totalJasa - totalPPH);
+
+			const totalRow = document.createElement("tr");
+
+			// Label
+			const tdLabel = document.createElement("td");
+			tdLabel.colSpan = 4;
+			tdLabel.style.textAlign = "right";
+			tdLabel.style.backgroundColor = "#f2f2f2";
+
+			const strongLabel = document.createElement("strong");
+			strongLabel.textContent = "Jumlah Biaya";
+
+			tdLabel.appendChild(strongLabel);
+			totalRow.appendChild(tdLabel);
+
+			// Helper
+			function createTotalCell(value) {
+				const td = document.createElement("td");
+				td.className = "currency";
+
+				const strong = document.createElement("strong");
+				strong.textContent =
+					value.toLocaleString("id-ID");
+
+				td.appendChild(strong);
+
+				return td;
+			}
+
+			totalRow.appendChild(createTotalCell(totalReqVal));
+			totalRow.appendChild(createTotalCell(totalBiaya));
+			totalRow.appendChild(createTotalCell(totalJasa));
+			totalRow.appendChild(createTotalCell(totalPPH));
+			totalRow.appendChild(createTotalCell(kurangBayar));
+
+			tbody.appendChild(totalRow);
+
+			const statusEl = document.getElementById("status");
+			if (statusEl) {
+				statusEl.className = "";
+				statusEl.textContent = lampiranData.rows.length + " baris siap diekspor.";
+			}
+		}
+
+		/*
+		=========================
+		HEADER PAGINATION
+		=========================
+		*/
+
+		function addHeaderRow(tbody) {
+
+			const row = document.createElement("tr");
+
+			const headers = [
+				{ text: "No" },
+				{ text: "Tgl. Order" },
+				{ text: "Nama", colspan: 2 },
+				{ text: "Adm SPUT" },
+				{ text: "Adm Rekom" },
+				{ text: "Jasa Biro" },
+				{ text: "PPH" },
+				{ text: "Tagih" }
+			];
+
+			headers.forEach((header) => {
+
+				const td = document.createElement("td");
+				td.className = "next-header";
+				td.textContent = header.text;
+				if (header.colspan) {
+					td.colSpan = header.colspan;
+				}
+				row.appendChild(td);
+			});
+
+			tbody.appendChild(row);
+		}
+		
+		// 2. Function to render the info section and table
+        function renderContentXXX(noTagihan, tagihanData) {
+        //function renderContent() {
+            const infoContainer = document.getElementById("infoContainer");
+            const tbody = document.querySelector("#tagihanTable tbody");
+
+			// Render customer info only once
+			const firstData = tagihanData[0]; // Get the first data item for info rendering
+			document.getElementById("A").textContent = `: ${firstData.tertagih}`;
+			document.getElementById("B").textContent = `: ${firstData.no_tagihan}`;
+			
+			// Initialize totals for each column
+			let totalReqVal = 0;// Biaya Request Sput/Super SPUT
+			let totalBiaya = 0;
+			let totalJasa= 0;
+			let totalPPH = 0;
+
+			let processedRows = 0;
+			let nomor = 1;
+			
+			const noSPK = "";
+            // Loop through data to render both info and table
+            tagihanData.forEach((data, index) => {
+				const kode_cab = data.kode_cabang;
+				
+                // Render table row
+				const biaya = parseInt(data.biaya, 10);
+				const req = parseInt(data.req_val, 10);
+				const jasa = parseInt(data.jasa_biro, 10);
+				const pph = parseInt(data.pph, 10);
+				const jmlTagih = (req + biaya + jasa - pph);
+				
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td rowspan="2">${nomor}</td>
+					<td rowspan="2" style="text-align:center">${data.tgl_order}</td>
+					<td colspan="2" >${data.nama}</td>
+                    <td colspan="3" >${data.id_produk}</td>
+					<td class="currency">${req.toLocaleString()}</td>
+					<td class="currency">${biaya.toLocaleString()}</td>
+					<td lass="currency">${jasa.toLocaleString()}</td>
+					<td rowspan="2" class="currency">${pph.toLocaleString()}</td>
+					<td rowspan="2" class="currency">${jmlTagih.toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+				
+				const row1 = document.createElement("tr");
+                row1.innerHTML = `
+                    <td class="td-span"><span>Request : ${(data.keterangan).substring(0, 20)}</span></td>
+                    <!-- <td class="td-span"><span>No. PO : ${data.no_po}</span></td>-->
+                `;
+                tbody.appendChild(row1);
+				
+				processedRows++;
+				
+				// Setelah 22 baris pertama, tambahkan 1 baris kosong
+				if (processedRows === 17) {
+					// Insert first empty row
+					const emptyRow1 = document.createElement("tr");
+					emptyRow1.innerHTML = `<td colspan="13" style="height: 30px; border:none;"></td>`; // Assuming 13 columns in your table
+					tbody.appendChild(emptyRow1);
+					
+					// Insert second empty row
+					const emptyRow2 = document.createElement("tr");
+					emptyRow2.innerHTML = 
+					   `<td class="next-header">No</td>
+						<td class="next-header">Tgl. Order</td>
+						<td colspan="2" class="next-header">Nama</td>
+						<td class="next-header">Adm SPUT</td>
+						<td class="next-header">Adm Rekom</td>
+						<td class="next-header">Jasa Biro</td>
+						<td class="next-header">PPH</td>
+						<td class="next-header">Tagih</td>`;
+					tbody.appendChild(emptyRow2);
+				}
+
+				// Setelah baris ke-22, tambahkan baris kosong setelah setiap 24 baris berikutnya
+				if (processedRows > 17 && (processedRows - 17) % 18 === 0) {
+					// Insert first empty row
+					const emptyRow1 = document.createElement("tr");
+					emptyRow1.innerHTML = `<td colspan="13" style="height: 75px; border:none;"></td>`; // Assuming 13 columns in your table
+					tbody.appendChild(emptyRow1);
+					
+					// Insert second empty row
+					const emptyRow2 = document.createElement("tr");
+					emptyRow2.innerHTML = 
+					   `<td class="next-header">No</td>
+						<td class="next-header">Tgl. Order</td>
+						<td colspan="2" class="next-header">Nama</td>
+						<td class="next-header">Adm SPUT</td>
+						<td class="next-header">Adm Rekom</td>
+						<td class="next-header">Jasa Biro</td>
+						<td class="next-header">PPH</td>
+						<td class="next-header">Tagih</td>`;
+					tbody.appendChild(emptyRow2);
+				}
+	
+				// Update totals
+				totalReqVal += parseInt(data.req_val, 10);
+				totalBiaya += biaya;
+				totalJasa += jasa;
+				totalPPH += pph;
+				
+				nomor++;
+            });
+			
+			let kurangBayar = totalReqVal + (totalBiaya + totalJasa - totalPPH);
+			// Render totals row
+			const totalRow = document.createElement("tr");
+			totalRow.innerHTML = `
+				<td colspan="4" style="text-align:right;background-color: #f2f2f2;"><strong>Jumlah Biaya</strong></td>
+				<td class="currency"><strong>${totalReqVal.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalBiaya.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalJasa.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${totalPPH.toLocaleString()}</strong></td>
+				<td class="currency"><strong>${kurangBayar.toLocaleString()}</strong></td>
+			`;
+			tbody.appendChild(totalRow);
+        }
+
+        // Helper function to format numbers as currency
+        function formatCurrency(value) {
+            return value.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' });
+        }
+
+		// ============ Ekspor Tabel Excel (data datar + AutoFilter) ============
+		// 14 kolom, satu baris per kendaraan. Tidak ada merge cell.
+		var KEPALA_EXCEL = [
+			"No", "No. Tagihan", "Pelanggan", "Tgl. Order", "No. PO",
+			"Nama", "No. Rangka", "Request", "Adm SPUT", "Adm Rekom",
+			"Jasa Biro", "PPH", "Tagih", "Kode Cabang"
+		];
+
+		function barisExcel(row) {
+			return [
+				row.no, row.no_tagihan, row.pelanggan, row.tgl_order, row.no_po,
+				row.nama, row.rangka, row.request, row.req_val, row.biaya,
+				row.jasa_biro, row.pph, row.tagih, row.kode_cabang
+			];
+		}
+
+		function exportExcelTable() {
+			if (!lampiranData || !lampiranData.rows || lampiranData.rows.length === 0) {
+				alert("Data tagihan belum dimuat. Muat halaman ini dengan parameter tagihan_id.");
+				return;
+			}
+
+			if (!window.RekapExcel) {
+				alert("Modul Excel tidak ditemukan (js/rekap-export.js).");
+				return;
+			}
+
+			var baris = lampiranData.rows.map(barisExcel);
+			// Kolom uang (0-based): Adm SPUT s.d. Tagih
+			var uang = [8, 9, 10, 11, 12];
+			var idFile = String(lampiranData.id || "tagihan").replace(/[\\/?*\[\]:]+/g, "-");
+
+			RekapExcel.unduh({
+				judul: "LAMPIRAN TAGIHAN REKOM",
+				info: [
+					["Pelanggan", ": " + (lampiranData.pelanggan || "")],
+					["No. Tagihan", ": " + (lampiranData.id || "")]
+				],
+				sheet: "Lampiran",
+				kepala: KEPALA_EXCEL,
+				baris: baris,
+				total: RekapExcel.totalBaris(baris, uang, KEPALA_EXCEL.length, "Jumlah Total"),
+				uang: uang,
+				tengah: [0, 3],
+				kiri: [1, 2, 4, 5, 6, 7, 13],
+				lebar: [5, 26, 34, 12, 18, 34, 34, 28, 14, 14, 14, 12, 14, 14],
+				nama: "TABEL-LAMP-" + idFile + ".xlsx",
+				statusEl: document.getElementById("status")
+			});
+		}
+
+		document.getElementById("exportExcelTable").addEventListener("click", exportExcelTable);
+
+        // 3. Call the renderContent function to populate both info section and table when the page loads
+        //renderContent();
+		// 4. Ambil parameter 'tagihan_id' dari URL dan fetch data
+        window.onload = function() {
+            const tagihanId = getUrlParameter('tagihan_id'); // Ambil parameter tagihan_id dari URL
+            if (tagihanId) {
+                fetchTagihanData(tagihanId); // Ambil data berdasarkan ID tagihan
+            } else {
+                console.error("Parameter 'tagihan_id' tidak ditemukan di URL");
+            }
+        };
+		
+		// Fungsi untuk membuka versi lama
+        document.getElementById('oldVersion').addEventListener('click', function() {
+			const tagihanId = getUrlParameter('tagihan_id');
+			const url = "http://wuling.ikin.co.id/bbn/tagihan/LampiranSRJ-V1.html?tagihan_id="+tagihanId;
+			window.open(url, "_blank");
+		});
+		
+		// Fungsi untuk mengunduh PDF
+        document.getElementById('downloadPDF').addEventListener('click', function() {
+			const tagihanId = getUrlParameter('tagihan_id');
+			const pdfName = 'LAMP-'+tagihanId+'.pdf';
+            const element = document.getElementById('content-to-pdf');
+            html2pdf()
+                .from(element)
+                .set({
+                    margin: [3, 3, 3, 3],
+                    filename: pdfName,
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                })
+                .save();
+        });
+        
+        // Fungsi untuk preview PDF (bukan unduh)
+        document.getElementById('previewPDF').addEventListener('click', function() {
+			const no_order = getUrlParameter('tagihan_id');
+			const pdfName = 'LAMP-'+no_order+'.pdf';
+            const pdfPrev = document.getElementById('content-to-pdf');
+            html2pdf()
+                .from(pdfPrev)
+                .set({
+                    margin: [3, 3, 3, 3],
+                    filename: pdfName, 
+                    html2canvas: { scale: 2 }, 
+                    jsPDF: { 
+                        unit: 'mm', 
+                        format: 'a4',  
+                        orientation: 'portrait'  
+                    }
+                })
+                .toPdf()
+                .get('pdf')
+                .then(function (pdf) {
+                    const pdfUrl = pdf.output('bloburl'); 
+                    window.open(pdfUrl, '_blank');
+                });
+        });
+    </script>
+</body>
+</html>
